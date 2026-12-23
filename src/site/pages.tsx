@@ -13,9 +13,9 @@ import { photoCredit } from '../data/photos';
 import { AskBox, Dot, DotButtons, Legend, Link, Photo, PickButton, ProductRow, Reader, SaveButton, SourceLink, Takes, reviewMeta, usePageTitle, useSite } from './ui';
 
 const PAGE = 12;
-/** Real reviews first, then the most reviewed. */
+/** Real reviews first, then products with a photo, then the most reviewed. */
 const byEvidence = (a: Product, b: Product) =>
-  Number(isPublished(b.id)) - Number(isPublished(a.id)) || reviewsOf(b.id).length - reviewsOf(a.id).length || score(reviewsOf(b.id)) - score(reviewsOf(a.id));
+  Number(isPublished(b.id)) - Number(isPublished(a.id)) || Number(hasProductPhoto(b.id)) - Number(hasProductPhoto(a.id)) || reviewsOf(b.id).length - reviewsOf(a.id).length || score(reviewsOf(b.id)) - score(reviewsOf(a.id));
 const askPath = (turns: string[]) => `/ask?${turns.map(t => `q=${encodeURIComponent(t)}`).join('&')}`;
 
 const published = SAMPLE_REVIEWS.filter(r => r.publication);
@@ -38,7 +38,7 @@ export const Home: React.FC = () => {
     []
   );
   const shown = useMemo(() => {
-    const list = SAMPLE_PRODUCTS.filter(p => !cat || p.category === cat).sort((a, b) => byEvidence(a, b) || Number(hasProductPhoto(b.id)) - Number(hasProductPhoto(a.id)));
+    const list = SAMPLE_PRODUCTS.filter(p => !cat || p.category === cat).sort(byEvidence);
     if (cat) return list.slice(0, 4);
     // One from each group, so the front page isn't all headphones
     return CATEGORIES.map(c => list.find(p => p.category === c)!).sort(byEvidence);

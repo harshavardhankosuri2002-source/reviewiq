@@ -17,6 +17,12 @@ const CUTOUTS: Record<string, string> = {
   CUTOUTS[id] = `${id}.png`;
 });
 
+/** Tall photos that would lose the product if cropped to a square. */
+const WHOLE = new Set([
+  'galaxy-s23-ultra', 'cmf-phone-1', 'galaxy-z-flip-6', 'nothing-phone-1', 'nothing-phone-2a', 'pixel-8', 'garmin-venu-3',
+  'iphone-15-plus', 'apple-watch-series-10', 'ipad-air-11-m4', 'iphone-17', 'ipad-mini-6', 'galaxy-s26-ultra', 'iphone-18-pro',
+]);
+
 export const hasProductPhoto = (id: string): boolean => id in CUTOUTS || Boolean(photoCredit(id));
 
 /** Tries the cut-out, then the Commons photo, then draws the product. */
@@ -26,6 +32,6 @@ export const ProductImage: React.FC<{ product: Product }> = ({ product: p }) => 
   const src = CUTOUTS[p.id] ? `/images/products/${CUTOUTS[p.id]}` : credit?.src;
   if (!src || failed === p.id) return <Illustration product={p} />;
   return (
-    <img src={src} alt={p.name} loading="lazy" decoding="async" className={CUTOUTS[p.id] ? undefined : 'scene'} onError={() => setFailed(p.id)} />
+    <img src={src} alt={p.name} loading="lazy" decoding="async" className={CUTOUTS[p.id] ? undefined : WHOLE.has(p.id) ? 'whole' : 'scene'} onError={() => setFailed(p.id)} />
   );
 };

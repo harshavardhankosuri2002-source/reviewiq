@@ -96,6 +96,7 @@ body { margin: 0; background: var(--ground); color: var(--ink); font-family: 'IB
 .photo.big { width: 300px; height: 340px; padding: 26px; }
 .photo { position: relative; overflow: hidden; }
 .photo img.scene { position: absolute; inset: 0; object-fit: cover; }
+.photo img.whole { position: absolute; inset: 0; padding: 6px; }
 .kind { display: block; font-size: 15px; color: var(--muted); }
 .kind.real { color: var(--green); font-weight: 600; }
 .price .note { display: block; font-size: 15px; }
@@ -291,6 +292,7 @@ body { margin: 0; background: var(--ground); color: var(--ink); font-family: 'IB
   .row > a { grid-row: 1 / 3; align-self: start; }
   .row-name { grid-column: 2; }
   .row-dots { grid-column: 2; }
+  .row-dots .dotbtn { width: 28px; }
   .row-short { grid-column: 3; grid-row: 1 / 3; }
   .row-act { grid-column: 4; grid-row: 1 / 3; }
   .product, .verdict { grid-template-columns: 1fr; }

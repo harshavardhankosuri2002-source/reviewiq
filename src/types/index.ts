@@ -12,7 +12,14 @@ export type AttributeKey =
 
 export type ReviewSentiment = 'positive' | 'negative' | 'mixed';
 
-export type ReviewSource = 'Marketplace' | 'Retailer website' | 'Consumer community';
+export type ReviewSource = 'Marketplace' | 'Retailer website' | 'Consumer community' | 'Publication';
+
+/** What a published review says about one topic, summarised by VOX. */
+export interface Take {
+  topic: import('../site/evidence').Topic;
+  sentiment: ReviewSentiment;
+  text: string;
+}
 
 export interface Review {
   id: string;
@@ -29,6 +36,10 @@ export interface Review {
   helpfulCount: number;
   verifiedPurchase: boolean;
   highlightedPhrase?: string;
+  /** Set only on real reviews by a named publication. */
+  publication?: string;
+  url?: string;
+  takes?: Take[];
 }
 
 export interface AttributeThemeInfo {
@@ -104,6 +115,8 @@ export interface Product {
   variants: string[];
   defaultVariant: string;
   priceMSRP: string;
+  /** Where and when the price comes from, if known. */
+  priceNote?: string;
   imageUrl: string;
   imageVerified?: boolean;
   colorVariant?: string;

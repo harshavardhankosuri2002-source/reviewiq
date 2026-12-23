@@ -1,3 +1,4 @@
+import { PUBLISHED_PRODUCTS, PUBLISHED_REVIEWS } from './published';
 import { Product, Review, QAItem } from '../types';
 import { EXTENDED_PRODUCTS, EXTENDED_REVIEWS } from './extendedProducts';
 
@@ -3867,19 +3868,21 @@ const CORE_REVIEWS: Review[] = [
 
 ];
 
-export const SAMPLE_REVIEWS: Review[] = [...CORE_REVIEWS, ...EXTENDED_REVIEWS];
+/** Reviews written for this demo, plus real published ones, which carry a `publication` and a link. */
+export const SAMPLE_REVIEWS: Review[] = [...CORE_REVIEWS, ...EXTENDED_REVIEWS, ...PUBLISHED_REVIEWS];
 
 /** Rating and review count always come from the reviews in this file, never from typed-in numbers. */
-export const SAMPLE_PRODUCTS: Product[] = [...CORE_PRODUCTS, ...EXTENDED_PRODUCTS].map(p => {
+export const SAMPLE_PRODUCTS: Product[] = [...PUBLISHED_PRODUCTS, ...CORE_PRODUCTS, ...EXTENDED_PRODUCTS].map(p => {
   const own = SAMPLE_REVIEWS.filter(r => r.productId === p.id);
-  const dates = own.map(r => r.date).sort();
+  const rated = own.filter(r => r.rating);
+  const dates = own.map(r => r.date).filter(Boolean).sort();
   return {
     ...p,
     sampleReviewCount: own.length,
-    sampleRating: own.length
-      ? Number((own.reduce((sum, r) => sum + r.rating, 0) / own.length).toFixed(1))
+    sampleRating: rated.length
+      ? Number((rated.reduce((sum, r) => sum + r.rating, 0) / rated.length).toFixed(1))
       : 0,
-    dateRange: own.length ? { start: dates[0], end: dates[dates.length - 1] } : p.dateRange,
+    dateRange: dates.length ? { start: dates[0], end: dates[dates.length - 1] } : p.dateRange,
   };
 });
 

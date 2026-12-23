@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 import { answer, parseBudget, understand } from '../src/site/ask';
-import { reviewsOf, topicsOf } from '../src/site/evidence';
+import { CATEGORY_TOPICS, reviewsAbout, reviewsOf, splitOn, topicsOf } from '../src/site/evidence';
 import { SAMPLE_PRODUCTS, SAMPLE_REVIEWS } from '../src/data/mockData';
 import { priceOf } from '../src/utils/search';
 
@@ -45,6 +45,22 @@ const tests: Record<string, () => void> = {
   'ratings match the reviews': () => {
     SAMPLE_PRODUCTS.forEach(p => assert.equal(p.sampleReviewCount, reviewsOf(p.id).length, p.name));
     assert.equal(SAMPLE_PRODUCTS.reduce((n, p) => n + reviewsOf(p.id).length, 0), SAMPLE_REVIEWS.length);
+  },
+  'published reviews are named, linked and on topic': () => {
+    const pub = SAMPLE_REVIEWS.filter(r => r.publication);
+    assert(pub.length >= 100);
+    const cat = new Map(SAMPLE_PRODUCTS.map(p => [p.id, p.category]));
+    pub.forEach(r => {
+      assert(/^https:\/\/[a-z0-9.]+\/.+/.test(r.url!) && r.takes!.length > 0, r.id);
+      r.takes!.forEach(t => assert(CATEGORY_TOPICS[cat.get(r.productId)!].includes(t.topic), `${r.id} ${t.topic}`));
+    });
+    assert.equal(new Set(SAMPLE_REVIEWS.map(r => r.id)).size, SAMPLE_REVIEWS.length);
+    assert.equal(new Set(SAMPLE_PRODUCTS.map(p => p.id)).size, SAMPLE_PRODUCTS.length);
+  },
+  'one review can be good on one topic and bad on another': () => {
+    const mood = (t: 'battery' | 'camera') => reviewsAbout('iphone-17', t).find(r => r.publication === 'Macworld')!.sentiment;
+    assert.deepEqual([mood('battery'), mood('camera')], ['positive', 'negative']);
+    assert.equal(splitOn('airpods-pro-3')!.topic, 'comfort');
   },
 };
 let failed = 0;

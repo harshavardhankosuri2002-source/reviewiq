@@ -4,16 +4,23 @@ import { SAMPLE_PRODUCTS, SAMPLE_REVIEWS, SHOPPER_PERSONAS } from '../data/mockD
 import { formatINR } from '../utils/currency';
 import { priceOf, searchScore } from '../utils/search';
 import {
-  CATEGORIES, CATEGORY_TOPICS, TOPICS, Topic, categoryLabel, countLabel, getProduct, positives, rank, reviewsAbout,
-  reviewsOf, score, similarTo, theCatch, loved, topicsOf,
+  CATEGORIES, CATEGORY_TOPICS, TOPICS, Topic, categoryLabel, catchPoints, countLabel, getProduct, isPublished, kindLabel, loved, lovedPoints,
+  rank, reviewsAbout, reviewsOf, reviewsOn, score, similarTo, splitOn, theCatch, topicsOf,
 } from './evidence';
 import { answer, Criteria, describe, followUps, joinList, understand } from './ask';
-import { AskBox, Dot, DotButtons, Legend, Link, Photo, PickButton, ProductRow, Reader, SaveButton, reviewMeta, usePageTitle, useSite } from './ui';
+import { hasProductPhoto } from '../components/ProductImage';
+import { photoCredit } from '../data/photos';
+import { AskBox, Dot, DotButtons, Legend, Link, Photo, PickButton, ProductRow, Reader, SaveButton, SourceLink, Takes, reviewMeta, usePageTitle, useSite } from './ui';
 
 const PAGE = 12;
+/** Real reviews first, then the most reviewed. */
 const byEvidence = (a: Product, b: Product) =>
-  reviewsOf(b.id).length - reviewsOf(a.id).length || score(reviewsOf(b.id)) - score(reviewsOf(a.id));
+  Number(isPublished(b.id)) - Number(isPublished(a.id)) || reviewsOf(b.id).length - reviewsOf(a.id).length || score(reviewsOf(b.id)) - score(reviewsOf(a.id));
 const askPath = (turns: string[]) => `/ask?${turns.map(t => `q=${encodeURIComponent(t)}`).join('&')}`;
+
+const published = SAMPLE_REVIEWS.filter(r => r.publication);
+const PUBLISHED = published.length;
+const PUBLICATIONS = new Set(published.map(r => r.publication)).size;
 
 /* ============================== HOME ============================== */
 export const Home: React.FC = () => {
@@ -31,7 +38,7 @@ export const Home: React.FC = () => {
     []
   );
   const shown = useMemo(() => {
-    const list = SAMPLE_PRODUCTS.filter(p => !cat || p.category === cat).sort(byEvidence);
+    const list = SAMPLE_PRODUCTS.filter(p => !cat || p.category === cat).sort((a, b) => byEvidence(a, b) || Number(hasProductPhoto(b.id)) - Number(hasProductPhoto(a.id)));
     if (cat) return list.slice(0, 4);
     // One from each group, so the front page isn't all headphones
     return CATEGORIES.map(c => list.find(p => p.category === c)!).sort(byEvidence);
@@ -47,7 +54,7 @@ export const Home: React.FC = () => {
 
       <section className="field">
         <div className="field-head">
-          <h2>Every dot is one review. Choose a group to open it.</h2>
+          <h2>Every dot is one review. {PUBLISHED} are real, from {PUBLICATIONS} publications.</h2>
           <Legend />
         </div>
         <div className="groups">
@@ -64,7 +71,7 @@ export const Home: React.FC = () => {
       </section>
 
       <section className="sect">
-        <h2 className="h2">{cat ? categoryLabel(cat) : 'Most reviewed'}</h2>
+        <h2 className="h2">{cat ? categoryLabel(cat) : 'Newest, with real reviews'}</h2>
         <ul className="rows">{shown.map(p => <ProductRow key={p.id} product={p} />)}</ul>
         <Link className="more" to={cat ? `/products?category=${cat}` : '/products'}>
           {g ? `See all ${g.products} ${categoryLabel(g.c).toLowerCase()}` : `See all ${SAMPLE_PRODUCTS.length} products`}
@@ -72,22 +79,28 @@ export const Home: React.FC = () => {
       </section>
 
       <section className="band">
-        <h2 className="h2">Same headphones, two travellers.</h2>
-        <div className="two">
-          <figure>
-            <Dot s="positive" size={40} />
-            <blockquote>“The cabin engine drone simply vanished.”</blockquote>
-            <figcaption>14-hour flight, 5 out of 5</figcaption>
-          </figure>
-          <figure>
-            <Dot s="mixed" size={40} />
-            <blockquote>“The case is huge compared to my old XM4. It occupies half my briefcase.”</blockquote>
-            <figcaption>Packs light, 3 out of 5</figcaption>
-          </figure>
-        </div>
-        <p>Both are right about the <Link to="/product/sony-wh1000xm5">Sony WH-1000XM5</Link>. A single star rating hides that.</p>
+        <h2 className="h2">Same earbuds, opposite verdicts.</h2>
+        <Split id="airpods-pro-3" />
+        <p>Both reviewers tested the <Link to="/product/airpods-pro-3">AirPods Pro 3</Link>. A star rating would average them into nothing. VOX shows you the split, so you know to try them on first.</p>
       </section>
     </>
+  );
+};
+
+/** Two publications on opposite sides of the same question. */
+const Split: React.FC<{ id: string }> = ({ id }) => {
+  const s = splitOn(id);
+  if (!s) return null;
+  return (
+    <div className="two">
+      {[s.for, s.against].map(r => (
+        <figure key={r.id}>
+          <Dot s={r.sentiment} size={40} />
+          <p className="says">{r.originalText}</p>
+          <figcaption>{r.publication} on {TOPICS[s.topic].inline}. <SourceLink review={r} /></figcaption>
+        </figure>
+      ))}
+    </div>
   );
 };
 
@@ -108,11 +121,12 @@ export const Products: React.FC = () => {
   const brand = params.get('brand') || '';
   const max = Number(params.get('max')) || 0;
   const who = params.get('for') || '';
+  const real = params.get('reviews') === 'published';
   const sort = params.get('sort') || (who ? 'fit' : 'evidence');
   const [count, setCount] = useState(PAGE);
   const [text, setText] = useState(q);
   useEffect(() => setText(q), [q]);
-  useEffect(() => setCount(PAGE), [cat, q, brand, max, who, sort]);
+  useEffect(() => setCount(PAGE), [cat, q, brand, max, who, sort, real]);
 
   const set = (changes: Record<string, string>) => {
     const next = new URLSearchParams(params);
@@ -126,6 +140,7 @@ export const Products: React.FC = () => {
     let out = SAMPLE_PRODUCTS.filter(
       p =>
         (!cat || p.category === cat) &&
+        (!real || isPublished(p.id)) &&
         (!brand || p.brand.split(' / ').includes(brand)) &&
         (!max || priceOf(p) <= max) &&
         (!persona?.maxPrice?.[p.category] || priceOf(p) <= persona.maxPrice[p.category]) &&
@@ -137,13 +152,13 @@ export const Products: React.FC = () => {
     else if (sort === 'fit' && persona) out = rank(out, PERSONA_TOPICS[persona.id] || []);
     else out.sort((a, b) => (q ? searchScore(b, q) - searchScore(a, q) : 0) || byEvidence(a, b));
     return out;
-  }, [cat, brand, max, persona, q, sort]);
+  }, [cat, brand, max, persona, q, sort, real]);
 
   const brands = useMemo(
     () => [...new Set(SAMPLE_PRODUCTS.filter(p => !cat || p.category === cat).flatMap(p => p.brand.split(' / ')))].sort(),
     [cat]
   );
-  const filtered = Boolean(cat || q || brand || max || who);
+  const filtered = Boolean(cat || q || brand || max || who || real);
 
   return (
     <section className="sect first">
@@ -178,6 +193,13 @@ export const Products: React.FC = () => {
           <select id="f-for" value={who} onChange={e => set({ for: e.target.value, sort: '' })}>
             <option value="">Anyone</option>
             {SHOPPER_PERSONAS.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="f-real">Reviews</label>
+          <select id="f-real" value={real ? 'published' : ''} onChange={e => set({ reviews: e.target.value })}>
+            <option value="">All</option>
+            <option value="published">Published only</option>
           </select>
         </div>
         <div>
@@ -234,7 +256,8 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
   const topics = CATEGORY_TOPICS[p.category].filter(t => reviewsAbout(p.id, t).length);
   const quiet = CATEGORY_TOPICS[p.category].filter(t => !reviewsAbout(p.id, t).length);
   const list = all.filter(r => (!topic || topicsOf(r).includes(topic)) && (!mood || r.sentiment === mood));
-  const s = p.aiSummary;
+  const credit = photoCredit(p.id);
+  const split = splitOn(p.id);
 
   return (
     <>
@@ -243,9 +266,9 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
           <Photo product={p} className="big" />
           <div className="product-id">
             <h1 className="h1">{p.name}</h1>
-            <span className="price">{formatINR(p.priceMSRP)}</span>
+            <span className="price">{formatINR(p.priceMSRP)}{p.priceNote && <span className="muted note">{p.priceNote}</span>}</span>
             <DotButtons reviews={all} selected={sel ?? all[0]?.id} onSelect={setSel} name={p.name} />
-            <span>{countLabel(all)}{all.length > 0 && all.length < 5 ? ', too few to be sure' : ''}</span>
+            <span>{countLabel(all)}{all.length > 0 && all.length < 5 ? ', too few to be sure' : ''}{all.length > 0 && <span className={`kind ${isPublished(p.id) ? 'real' : ''}`}>{kindLabel(p.id)}</span>}</span>
             <div className="acts"><PickButton product={p} /><SaveButton product={p} /></div>
           </div>
         </div>
@@ -256,14 +279,21 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
         <div className="two wide-gap">
           <div>
             <h2 className="h2">Loved</h2>
-            <ul className="points">{s.appreciatedFeatures.points.map(x => <li key={x}>{x}</li>)}</ul>
+            <ul className="points">{lovedPoints(p).map(x => <li key={x}>{x}</li>)}</ul>
           </div>
           <div>
             <h2 className="h2">The catch</h2>
-            <ul className="points">{[...s.commonComplaints.points, ...s.importantCaveats.points].map(x => <li key={x}>{x}</li>)}</ul>
+            <ul className="points">{catchPoints(p).map(x => <li key={x}>{x}</li>)}</ul>
           </div>
         </div>
       </section>
+
+      {split && (
+        <section className="band">
+          <h2 className="h2">Reviewers disagree on {TOPICS[split.topic].inline}</h2>
+          <Split id={p.id} />
+        </section>
+      )}
 
       {topics.length > 0 && (
         <section className="sect">
@@ -296,6 +326,7 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
           ))}
           <div><dt>Released</dt><dd>{p.releaseYear}</dd></div>
           <div><dt>Versions</dt><dd>{p.variants.join(', ')}</dd></div>
+          <div><dt>Picture</dt><dd>{credit ? <>{credit.note ? `${credit.note}. ` : ''}<a href={credit.page} target="_blank" rel="noopener noreferrer">Photo by {credit.author}</a>, {credit.licenceUrl ? <a href={credit.licenceUrl} target="_blank" rel="noopener noreferrer">{credit.licence}</a> : credit.licence}, cropped</> : hasProductPhoto(p.id) ? 'Product photo' : 'Drawing. No openly licensed photo found yet'}</dd></div>
         </dl>
         <a className="more" href={p.officialUrl} target="_blank" rel="noopener noreferrer">See it on the maker’s site</a>
       </section>
@@ -327,11 +358,19 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
             {list.map(r => (
               <li key={r.id}>
                 <Dot s={r.sentiment} size={22} />
-                <div>
-                  <h3>{r.title}</h3>
-                  <p>{r.originalText}</p>
-                  <span className="muted">{reviewMeta(r)}, {r.productVariant}</span>
-                </div>
+                {r.takes ? (
+                  <div>
+                    <h3>{r.publication}</h3>
+                    <Takes review={r} />
+                    <SourceLink review={r} />
+                  </div>
+                ) : (
+                  <div>
+                    <h3>{r.title}</h3>
+                    <p>{r.originalText}</p>
+                    <span className="muted">{reviewMeta(r)}, {r.productVariant}</span>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -385,7 +424,7 @@ export const Compare: React.FC = () => {
         <div className="empty">
           <p>Pick two or three products to see them side by side.</p>
           {add}
-          <button type="button" className="btn green" onClick={() => setPicks(['sony-wh1000xm5', 'bose-qc-ultra'])}>Try Sony against Bose</button>
+          <button type="button" className="btn green" onClick={() => setPicks(['iphone-17', 'pixel-10a'])}>Try iPhone 17 against Pixel 10a</button>
         </div>
       </section>
     );
@@ -497,7 +536,7 @@ export const Saved: React.FC<{ userName: string; isGuest: boolean; onProfile: ()
 };
 
 /* ============================== ASK VOX ============================== */
-const IDEAS = ['Laptop under 1 lakh for a student', 'Phone with a great camera, not Apple', 'Sony XM5 or Bose QC Ultra?', 'Watch for running under 50k'];
+const IDEAS = ['Laptop under 1 lakh for a student', 'Phone with a great camera, not Apple', 'Sony XM6 or AirPods Pro 3?', 'Watch for running under 50k'];
 
 export const Ask: React.FC = () => {
   const { path, go } = useSite();
@@ -548,7 +587,7 @@ export const Ask: React.FC = () => {
     if (next.length) setEdit({ ...edit, topics: next });
   };
   const w = a.winner;
-  const pool = a.ranked.flatMap(p => reviewsOf(p.id).filter(r => c.topics.some(t => topicsOf(r).includes(t))));
+  const pool = a.ranked.flatMap(p => reviewsOn(p.id, c.topics));
 
   return (
     <section className="ask-page first">
@@ -631,7 +670,8 @@ export const HowItWorks: React.FC<{ onBusiness: () => void }> = ({ onBusiness })
   const [fakes, setFakes] = useState(0);
   const avg = (sum: number, n: number) => (sum / n).toFixed(1);
   const sum = real.reduce((s, r) => s + r.rating, 0);
-  const negatives = SAMPLE_REVIEWS.filter(r => r.sentiment === 'negative').length;
+  const samples = SAMPLE_REVIEWS.filter(r => !r.publication);
+  const negatives = samples.filter(r => r.sentiment === 'negative').length;
 
   return (
     <>
@@ -639,8 +679,8 @@ export const HowItWorks: React.FC<{ onBusiness: () => void }> = ({ onBusiness })
         <h1 className="h1 huge">How VOX counts</h1>
         <ol className="steps">
           <li><h2>Read every review.</h2><p>Each one becomes a dot: positive, mixed or negative.</p></li>
-          <li><h2>Sort by topic.</h2><p>A review counts for battery only if its words mention battery. One review can count for several topics.</p></li>
-          <li><h2>Distrust small numbers.</h2><p>One perfect review scores {Math.round(score([real[0]]) * 100)} out of 100. Five perfect reviews score {Math.round((6 / 7) * 100)}. More people agreeing earns more trust.</p></li>
+          <li><h2>Sort by topic.</h2><p>A review counts for battery only if it talks about battery. A published review can be green for battery and hollow for the camera.</p></li>
+          <li><h2>Distrust small numbers.</h2><p>One perfect published review scores {Math.round((2 / 3) * 100)} out of 100. Five score {Math.round((6 / 7) * 100)}. A mixed review counts half, and so does any sample review.</p></li>
           <li><h2>Show the evidence.</h2><p>Every score is made of dots, and every dot opens the review behind it.</p></li>
         </ol>
       </section>
@@ -666,13 +706,33 @@ export const HowItWorks: React.FC<{ onBusiness: () => void }> = ({ onBusiness })
       <section className="sect">
         <h2 className="h2">What’s real and what isn’t</h2>
         <div className="prose">
-          <p>The {SAMPLE_REVIEWS.length} reviews are sample data written for this student project. No real customer said them. Only {negatives} are negative, which is kinder than real shoppers would be.</p>
-          <p>Prices and specs were typed in by hand and may be out of date, so check the maker’s site before you buy.</p>
+          <p><strong>Published reviews are real.</strong> {PUBLISHED} reviews from {PUBLICATIONS} publications cover the newest products. VOX sums up each point in its own words and links to the original. Whether a point is good, mixed or bad was judged by hand, from each review’s verdict and its lists of pros and cons, so open the link before you rely on one.</p>
+          <p><strong>Sample reviews are not.</strong> The other {samples.length} were written for this student project. No real customer said them. Only {negatives} are negative, which is kinder than real shoppers would be.</p>
+          <p>Prices change often. Newer products show the launch price or the date it was seen. Older ones were typed in by hand, so check the maker’s site before you buy.</p>
           <p>VOX works by fixed rules in your browser. A commercial version would collect real reviews with permission and use a language model to read them.</p>
         </div>
         <button type="button" className="btn line" onClick={onBusiness}>See the business case</button>
       </section>
     </>
+  );
+};
+
+/* ============================== PHOTO CREDITS ============================== */
+export const Credits: React.FC = () => {
+  usePageTitle('Photo credits');
+  return (
+    <section className="sect first">
+      <h1 className="h1">Photo credits</h1>
+      <p className="lede">These photos come from Wikimedia Commons under open licences. VOX crops them to fit.</p>
+      <dl className="specs credits">
+        {SAMPLE_PRODUCTS.map(p => ({ p, c: photoCredit(p.id) })).filter(x => x.c).map(({ p, c }) => (
+          <div key={p.id}>
+            <dt><Link to={`/product/${p.id}`}>{p.name}</Link></dt>
+            <dd><a href={c!.page} target="_blank" rel="noopener noreferrer">{c!.author}</a>, {c!.licenceUrl ? <a href={c!.licenceUrl} target="_blank" rel="noopener noreferrer">{c!.licence}</a> : c!.licence}{c!.note && <span className="muted">. {c!.note}</span>}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 };
 

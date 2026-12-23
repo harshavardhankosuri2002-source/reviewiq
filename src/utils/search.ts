@@ -5,6 +5,7 @@ export const priceOf = (p: Product): number =>
 
 const ALIASES: Record<string, string> = {
   qc: 'quietcomfort',
+  xm6: '1000xm6',
   xm5: '1000xm5',
   xm4: '1000xm4',
   mbp: 'macbook pro',

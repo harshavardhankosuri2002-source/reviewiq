@@ -1,4 +1,4 @@
-import { Product, Review, ReviewSentiment } from '../types';
+import { Product, Review, ReviewSentiment, Take } from '../types';
 import { SAMPLE_PRODUCTS, SAMPLE_REVIEWS } from '../data/mockData';
 import { priceOf } from '../utils/search';
 
@@ -50,25 +50,67 @@ const topicCache = new Map<string, Topic[]>();
 export function topicsOf(r: Review): Topic[] {
   let t = topicCache.get(r.id);
   if (!t) {
+    if (r.takes) t = [...new Set(r.takes.map(x => x.topic))];
     // Read the words, not the tags: many tags in the sample data don't match what the review says
     const text = `${r.title} ${r.originalText}`;
-    t = TOPIC_KEYS.filter(k => TOPICS[k].test.test(text));
+    t = t || TOPIC_KEYS.filter(k => TOPICS[k].test.test(text));
     topicCache.set(r.id, t);
   }
   return t;
 }
 
-export const reviewsAbout = (productId: string, topic: Topic): Review[] =>
-  reviewsOf(productId).filter(r => topicsOf(r).includes(topic));
+/** One verdict from several: all good is good, all bad is bad, anything else is mixed. */
+const blend = (takes: Take[]): ReviewSentiment =>
+  takes.every(t => t.sentiment === 'positive') ? 'positive' : takes.every(t => t.sentiment === 'negative') ? 'negative' : 'mixed';
+
+/**
+ * Reviews that cover any of these topics, judged on those topics alone.
+ * A published review that loves the battery and hates the camera is green under one and rust under the other.
+ */
+export const reviewsOn = (productId: string, topics: Topic[]): Review[] =>
+  reviewsOf(productId)
+    .filter(r => topics.some(t => topicsOf(r).includes(t)))
+    .map(r => {
+      if (!r.takes) return r;
+      const takes = r.takes.filter(t => topics.includes(t.topic));
+      return { ...r, takes, sentiment: blend(takes), originalText: takes.map(t => t.text).join(' ') };
+    })
+    .sort((a, b) => ORDER[a.sentiment] - ORDER[b.sentiment]);
+
+export const reviewsAbout = (productId: string, topic: Topic): Review[] => reviewsOn(productId, [topic]);
+
+/** Every review of these products comes from a named publication. */
+export const isPublished = (productId: string): boolean => reviewsOf(productId).some(r => r.publication);
+
+export const kindLabel = (productId: string): string =>
+  reviewsOf(productId).length ? (isPublished(productId) ? 'Published reviews' : 'Sample reviews') : '';
+
+/** The topic published reviewers disagree on most, if two or more sit on opposite sides. */
+export function splitOn(productId: string): { topic: Topic; for: Review; against: Review } | undefined {
+  const p = getProduct(productId);
+  if (!p || !isPublished(productId)) return undefined;
+  return CATEGORY_TOPICS[p.category]
+    .map(topic => {
+      const rs = reviewsAbout(productId, topic);
+      return { topic, for: rs.find(r => r.sentiment === 'positive')!, against: rs.find(r => r.sentiment === 'negative')!, n: Math.min(positives(rs), rs.filter(r => r.sentiment === 'negative').length), all: rs.length };
+    })
+    .filter(x => x.n > 0)
+    .sort((a, b) => b.n - a.n || b.n / b.all - a.n / a.all || b.all - a.all)[0];
+}
 
 export const positives = (list: Review[]): number => list.filter(r => r.sentiment === 'positive').length;
 
 /**
- * Share of positive reviews, pulled toward one half when there are few.
- * One glowing review scores 67, not 100. No reviews scores 40, a little worse than an even split.
+ * Share of positive reviews, pulled toward one half when there are few. A mixed review counts half.
+ * One glowing published review scores 67, not 100. Sample reviews carry half the weight of published ones,
+ * so invented praise can't outrank a real verdict. No reviews scores 40, a little worse than an even split.
  */
-export const score = (list: Review[]): number =>
-  list.length ? (positives(list) + 1) / (list.length + 2) : 0.4;
+export const score = (list: Review[]): number => {
+  if (!list.length) return 0.4;
+  const weight = (r: Review) => (r.publication ? 1 : 0.5);
+  const good = list.reduce((s, r) => s + weight(r) * (r.sentiment === 'positive' ? 1 : r.sentiment === 'mixed' ? 0.5 : 0), 0);
+  return (good + 1) / (list.reduce((s, r) => s + weight(r), 0) + 2);
+};
 
 export const topicScore = (productId: string, topics: Topic[]): number =>
   topics.length
@@ -76,7 +118,7 @@ export const topicScore = (productId: string, topics: Topic[]): number =>
     : score(reviewsOf(productId));
 
 export function rank(products: Product[], topics: Topic[]): Product[] {
-  const n = (p: Product) => reviewsOf(p.id).filter(r => !topics.length || topics.some(t => topicsOf(r).includes(t))).length;
+  const n = (p: Product) => (topics.length ? reviewsOn(p.id, topics) : reviewsOf(p.id)).length;
   return [...products].sort(
     (a, b) => topicScore(b.id, topics) - topicScore(a.id, topics) || n(b) - n(a) || priceOf(a) - priceOf(b)
   );
@@ -88,8 +130,32 @@ export const countLabel = (list: Review[]): string =>
 export const sourceLabel = (s: string): string =>
   s === 'Consumer community' ? 'Community' : s === 'Retailer website' ? 'Retailer' : s;
 
-export const loved = (p: Product): string => p.aiSummary.appreciatedFeatures.points[0] || '';
-export const theCatch = (p: Product): string => p.aiSummary.commonComplaints.points[0] || '';
+/** For published reviews, the summary is counted from the reviews instead of written by hand. */
+const byTopic = (p: Product) => CATEGORY_TOPICS[p.category].map(t => ({ t, rs: reviewsAbout(p.id, t) })).filter(x => x.rs.length);
+export function lovedPoints(p: Product): string[] {
+  if (!isPublished(p.id)) return p.aiSummary.appreciatedFeatures.points;
+  return byTopic(p)
+    .map(x => ({ ...x, n: positives(x.rs) }))
+    .filter(x => x.n / x.rs.length > 0.5)
+    .sort((a, b) => b.n - a.n || a.rs.length - b.rs.length)
+    .slice(0, 3)
+    .map(({ t, rs, n }) => (rs.length === 1 ? `${TOPICS[t].label}: ${rs[0].publication} praises it.` : `${TOPICS[t].label}: praised by ${n === rs.length ? `all ${n}` : `${n} of the ${rs.length}`} who cover it.`));
+}
+export function catchPoints(p: Product): string[] {
+  if (!isPublished(p.id)) return [...p.aiSummary.commonComplaints.points, ...p.aiSummary.importantCaveats.points];
+  return byTopic(p)
+    .map(x => ({ ...x, bad: x.rs.filter(r => r.sentiment === 'negative').length, meh: x.rs.filter(r => r.sentiment === 'mixed').length }))
+    .filter(x => x.bad + x.meh)
+    .sort((a, b) => b.bad * 2 + b.meh - (a.bad * 2 + a.meh))
+    .slice(0, 3)
+    .map(({ t, rs }) => {
+      const worst = rs[rs.length - 1];
+      const named = worst.originalText.toLowerCase().includes(TOPICS[t].label.toLowerCase());
+      return `${named ? '' : `${TOPICS[t].label}: `}${worst.originalText} (${worst.publication})`;
+    });
+}
+export const loved = (p: Product): string => lovedPoints(p)[0] || '';
+export const theCatch = (p: Product): string => catchPoints(p)[0] || '';
 
 /** Products to weigh this one against: same category, closest in price. */
 export const similarTo = (p: Product, n = 3): Product[] =>

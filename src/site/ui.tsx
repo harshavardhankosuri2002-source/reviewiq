@@ -3,7 +3,7 @@ import { Product, Review, ReviewSentiment } from '../types';
 import { ProductImage } from '../components/ProductImage';
 import { formatINR } from '../utils/currency';
 import { quote } from './ask';
-import { countLabel, getProduct, loved, reviewsOf, sourceLabel, theCatch } from './evidence';
+import { countLabel, getProduct, isPublished, kindLabel, loved, reviewsOf, sourceLabel, theCatch, TOPICS } from './evidence';
 
 /* ---------- navigation and shared state ---------- */
 interface SiteState {
@@ -88,7 +88,8 @@ export const DotButtons: React.FC<{
         type="button"
         className="dotbtn"
         aria-pressed={selected === r.id}
-        aria-label={`${name}, review ${i + 1}: ${r.sentiment}, ${r.rating} out of 5`}
+        aria-label={r.publication ? `${name}, ${r.publication}: ${r.sentiment}` : `${name}, review ${i + 1}: ${r.sentiment}, ${r.rating} out of 5`}
+        title={r.publication}
         onClick={() => onSelect(r.id)}
       >
         <span className={`dot ${r.sentiment}`} />
@@ -98,7 +99,19 @@ export const DotButtons: React.FC<{
 );
 
 export const reviewMeta = (r: Review): string =>
-  `${r.rating} out of 5, ${sourceLabel(r.source)}, ${new Date(r.date).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}`;
+  r.publication ? `${r.publication}, in VOX’s words` : `Sample review, ${r.rating} out of 5, ${sourceLabel(r.source)}, ${new Date(r.date).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}`;
+
+/** A published review, point by point, each with its own verdict. */
+export const Takes: React.FC<{ review: Review; size?: number }> = ({ review, size = 14 }) => (
+  <ul className="takes">
+    {review.takes!.map(t => (
+      <li key={t.topic + t.text}><Dot s={t.sentiment} size={size} /><span><strong>{TOPICS[t.topic].label}.</strong> {t.text}</span></li>
+    ))}
+  </ul>
+);
+export const SourceLink: React.FC<{ review: Review; className?: string }> = ({ review, className }) => (
+  <a href={review.url} target="_blank" rel="noopener noreferrer" className={className}>Read {review.publication}’s review</a>
+);
 
 /** The dark panel that shows one review at a time. */
 export const Reader: React.FC<{
@@ -119,10 +132,17 @@ export const Reader: React.FC<{
   const step = (d: number) => onSelect(reviews[(i + d + reviews.length) % reviews.length].id);
   return (
     <div className="reader">
-      <Dot s={r.sentiment} size={40} />
-      <p className={`reader-text ${r.originalText.length > 230 ? 'long' : ''}`} aria-live="polite">“{r.originalText}”</p>
+      {r.takes ? (
+        <div aria-live="polite">
+          <p className="reader-pub"><Dot s={r.sentiment} size={28} />{r.publication}</p>
+          <Takes review={r} />
+        </div>
+      ) : (
+        <><Dot s={r.sentiment} size={40} />
+        <p className={`reader-text ${r.originalText.length > 230 ? 'long' : ''}`} aria-live="polite">“{r.originalText}”</p></>
+      )}
       <div className="reader-foot">
-        <span className="muted">{showProduct ? `${getProduct(r.productId)?.name}, ` : ''}{reviewMeta(r)}</span>
+        <span className="muted">{showProduct ? `${getProduct(r.productId)?.name}. ` : ''}{r.takes ? <SourceLink review={r} /> : reviewMeta(r)}</span>
         {reviews.length > 1 && (
           <span className="pager">
             <button type="button" onClick={() => step(-1)} aria-label="Previous review"><Arrow dir="left" /></button>
@@ -180,12 +200,13 @@ export const ProductRow: React.FC<{ product: Product }> = ({ product }) => {
       <div className="row-dots">
         <DotButtons reviews={reviews} selected={open} onSelect={id => setOpen(open === id ? null : id)} name={product.name} />
         <span>{countLabel(reviews)}</span>
+        {reviews.length > 0 && <span className={`kind ${isPublished(product.id) ? 'real' : ''}`}>{kindLabel(product.id)}</span>}
       </div>
       <div className="row-short" aria-live="polite">
         {r ? (
           <>
-            <p className="quote">“{quote(r)}”</p>
-            <span className="muted">{reviewMeta(r)}</span>
+            <p className="quote">{r.takes ? r.originalText : quote(r)}</p>
+            <span className="muted">{r.takes ? <SourceLink review={r} /> : reviewMeta(r)}</span>
           </>
         ) : (
           <>
@@ -247,9 +268,10 @@ export const Footer: React.FC<{ onBusiness: () => void }> = ({ onBusiness }) => 
     </div>
     <div className="foot-links">
       <Link to="/how-it-works">How VOX counts</Link>
+      <Link to="/photo-credits">Photo credits</Link>
       <button type="button" className="linkish" onClick={onBusiness}>Business case</button>
     </div>
-    <p>Student prototype. Every review here is sample data written for this demo, not a real customer’s.</p>
+    <p>Student prototype. Published reviews are real, summarised by VOX and linked. Sample reviews were written for this demo, not by real customers.</p>
   </footer>
 );
 

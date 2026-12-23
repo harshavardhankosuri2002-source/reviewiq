@@ -1,7 +1,7 @@
 import { Product, Review } from '../types';
 import { SAMPLE_PRODUCTS } from '../data/mockData';
 import { findMentionedProduct, priceOf, searchScore } from '../utils/search';
-import { CATEGORY_TOPICS, TOPICS, TOPIC_KEYS, Topic, categoryLabel, positives, rank, reviewsAbout, reviewsOf, topicsOf } from './evidence';
+import { CATEGORY_TOPICS, TOPICS, TOPIC_KEYS, Topic, categoryLabel, positives, rank, reviewsAbout, reviewsOf, reviewsOn } from './evidence';
 
 export interface Criteria {
   category?: string;
@@ -152,11 +152,17 @@ const SPEC: Partial<Record<Topic, string>> = {
   battery: 'battery', camera: 'camera', performance: 'chipset', screen: 'display', sound: 'driver', anc: 'anc', portable: 'weight', comfort: 'weight',
 };
 
-const lowest = (list: Review[]) => list.filter(r => r.sentiment !== 'positive').sort((a, b) => a.rating - b.rating)[0];
+const lowest = (list: Review[]) => list.filter(r => r.sentiment !== 'positive').sort((a, b) => Number(b.sentiment === 'negative') - Number(a.sentiment === 'negative') || a.rating - b.rating)[0];
 
 const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`;
-/** Quotes are clipped from mid-sentence, so give them a capital (but leave iPadOS and iOS alone). */
+/** What a review says, attributed honestly: sample reviews are quoted, published ones are summarised by name. */
 export const quote = (r: Review): string => {
+  if (!r.takes) return `“${clip(r)}”`;
+  const doubts = r.takes.filter(t => t.sentiment !== 'positive');
+  return `${(doubts.length ? doubts : r.takes).map(t => t.text).join(' ')} (${r.publication})`;
+};
+/** Quotes are clipped from mid-sentence, so give them a capital (but leave iPadOS and iOS alone). */
+const clip = (r: Review): string => {
   const q = r.highlightedPhrase || r.originalText;
   return /^[a-z]+\b/.test(q) && !/^i(OS|Pad|Phone)/.test(q) ? q[0].toUpperCase() + q.slice(1) : q;
 };
@@ -178,12 +184,18 @@ export function answer(c: Criteria): Answer {
   const winner = ranked[0];
   if (!winner) return { ranked, relevant: [], why: '', catch: '', tone: 'none', gaps: [] };
 
-  const relevant = reviewsOf(winner.id).filter(r => c.topics.some(t => topicsOf(r).includes(t)));
+  const relevant = reviewsOn(winner.id, c.topics);
   const pos = positives(relevant);
   const words = joinList(c.topics.map(t => TOPICS[t].inline), 'or');
   const spec = c.topics.map(t => SPEC[t] && winner.specsSummary[SPEC[t]!]).find(Boolean);
+  const tally = c.topics
+    .map(t => ({ t, rs: reviewsAbout(winner.id, t) }))
+    .filter(x => x.rs.length)
+    .map(x => `${positives(x.rs)} of ${x.rs.length} on ${TOPICS[x.t].inline}`);
   const why =
-    relevant.length > 1
+    relevant.length > 1 && tally.length > 1
+      ? `Positive reviews: ${joinList(tally)}.`
+      : relevant.length > 1
       ? `${pos} of ${relevant.length} reviews on ${words} ${pos === 1 ? 'is' : 'are'} positive.`
       : relevant.length === 1
       ? `The only review on ${words} is ${relevant[0].sentiment}.`
@@ -192,9 +204,9 @@ export function answer(c: Criteria): Answer {
   const doubt = lowest(relevant);
   const elsewhere = lowest(reviewsOf(winner.id));
   const theCatch = doubt
-    ? `“${quote(doubt)}”`
+    ? quote(doubt)
     : elsewhere
-    ? `“${quote(elsewhere)}”`
+    ? quote(elsewhere)
     : winner.aiSummary.commonComplaints.points[0] || 'No complaints in the reviews so far.';
 
   const gaps: string[] = [];
@@ -204,9 +216,12 @@ export function answer(c: Criteria): Answer {
   });
   if (c.max && !c.productIds.length && all.length < 3)
     gaps.push(`Only ${all.length} ${all.length === 1 ? 'product fits' : 'products fit'} under ${inr(c.max)}, so there’s little to compare.`);
-  const seen = ranked.reduce((n, p) => n + reviewsOf(p.id).filter(r => c.topics.some(t => topicsOf(r).includes(t))).length, 0);
+  const used = ranked.flatMap(p => reviewsOn(p.id, c.topics));
+  const seen = used.length;
+  const real = used.filter(r => r.publication).length;
+  const rests = [real && `${real} published ${real === 1 ? 'review' : 'reviews'}`, seen - real && `${seen - real} sample ${seen - real === 1 ? 'review' : 'reviews'} written for this demo`].filter(Boolean) as string[];
   if (seen === 0) gaps.push('No reviews cover this yet, so there’s nothing to count.');
-  else gaps.push(`This rests on ${seen} sample ${seen === 1 ? 'review' : 'reviews'}. Treat it as a ${c.productIds.length === 1 ? 'first impression' : 'shortlist'}, not a verdict.`);
+  else gaps.push(`This rests on ${joinList(rests)}. Treat it as a ${c.productIds.length === 1 ? 'first impression' : 'shortlist'}, not a verdict.`);
 
   return {
     ranked, winner, relevant, why, catch: theCatch, gaps,
@@ -230,7 +245,7 @@ export function followUps(c: Criteria, a: Answer): string[] {
     calls: 'I’m on calls all day', build: 'It has to be tough', screen: 'I watch a lot of movies',
   };
   const out: string[] = [];
-  if (!c.productIds.length && a.winner && a.ranked.length > 1) out.push('Something cheaper');
+  if (!c.productIds.length && a.winner && answer({ ...c, max: priceOf(a.winner) - 1 }).winner) out.push('Something cheaper');
   allowed.filter(t => !c.topics.includes(t) && lines[t]).slice(0, 3).forEach(t => out.push(lines[t]!));
   return out;
 }

@@ -5,7 +5,7 @@ import { CommercializationModal } from './components/CommercializationModal';
 import { getProduct } from './site/evidence';
 import { ListDialog } from './site/ListDialog';
 import { Footer, Header, Site, Tray } from './site/ui';
-import { Ask, Compare, Home, HowItWorks, NotFound, ProductPage, Products, Saved } from './site/pages';
+import { Ask, Compare, Credits, Home, HowItWorks, NotFound, ProductPage, Products, Saved } from './site/pages';
 
 const MAX_PICKS = 3;
 
@@ -25,6 +25,18 @@ const writeIds = (key: string, ids: string[]) => {
   }
 };
 
+/** The old site put these two in Compare for everyone. Nobody chose them, so drop that exact pair once. */
+const readPicks = (key: string): string[] => {
+  const ids = readIds(key);
+  try {
+    if (!localStorage.getItem('vox_picks_v2')) {
+      localStorage.setItem('vox_picks_v2', '1');
+      if ([...ids].sort().join() === 'galaxy-s24-ultra,iphone-16-pro-max') return [];
+    }
+  } catch { /* storage is off, so there is nothing old to clear */ }
+  return ids;
+};
+
 const here = () => window.location.pathname + window.location.search;
 
 /** Old addresses keep working after the redesign. */
@@ -42,7 +54,7 @@ export const App: React.FC = () => {
   const [picks, setPicksState] = useState<string[]>(() => {
     const linked = new URLSearchParams(window.location.search).get('ids');
     if (linked && window.location.pathname === '/compare') return linked.split(',').filter(id => getProduct(id)).slice(0, MAX_PICKS);
-    return readIds(getComparisonStorageKey(user.id));
+    return readPicks(getComparisonStorageKey(user.id));
   });
   const [modal, setModal] = useState<'profile' | 'business' | null>(null);
 
@@ -113,6 +125,7 @@ export const App: React.FC = () => {
             : page === '/saved' ? <Saved userName={user.name} isGuest={user.isGuest} onProfile={() => setModal('profile')} />
             : page === '/ask' ? <Ask />
             : page === '/how-it-works' ? <HowItWorks onBusiness={business} />
+            : page === '/photo-credits' ? <Credits />
             : <NotFound />}
         </main>
         <Footer onBusiness={business} />

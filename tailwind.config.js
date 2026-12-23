@@ -6,52 +6,20 @@ export default {
   ],
   theme: {
     extend: {
+      // Names used by the profile and business-case windows, mapped to the VOX palette
       colors: {
-        // OHAMA Light Palette
-        canvas: {
-          DEFAULT: '#F5F8FC',
-          subtle: '#EDF3F9',
-          card: '#FFFFFF',
-        },
-        navy: {
-          900: '#0F1D2E',
-          800: '#182C45', // Primary Midnight Navy
-          700: '#233E60',
-          600: '#325682',
-        },
-        iceberg: {
-          50: '#F0F7FF',
-          100: '#EAF5FF', // Iceberg Blue
-          200: '#D5E9FA', // Sky Blue
-          300: '#B8DBF7',
-          400: '#8CBCE5', // Glacier Blue
-          500: '#38BDF8',
-          600: '#0284C7',
-          700: '#0369A1',
-          DEFAULT: '#0284C7',
-          glow: 'rgba(56, 189, 248, 0.25)',
-          tint: 'rgba(234, 245, 255, 0.8)',
-        },
-        glacier: {
-          DEFAULT: '#8CBCE5',
-          light: '#D5E9FA',
-          dark: '#0284C7',
-          deep: '#182C45',
-        },
-        feedback: {
-          positive: '#059669',
-          'positive-bg': '#ECFDF5',
-          'positive-border': '#A7F3D0',
-          mixed: '#D97706',
-          'mixed-bg': '#FFFBEB',
-          'mixed-border': '#FDE68A',
-          negative: '#DC2626',
-          'negative-bg': '#FEF2F2',
-          'negative-border': '#FECACA',
-        }
+        midnight: { DEFAULT: '#101614', light: '#2A3430' },
+        deepnavy: '#101614',
+        lightgray: '#F3F6F4',
+        bordergray: '#CFD8D3',
+        slateSecondary: '#45524C',
+        sky: { DEFAULT: '#CFD8D3', 100: '#E3EDE8', 200: '#CFD8D3', 500: '#0B5D45', 600: '#0B5D45', 700: '#084936' },
+        iceberg: { DEFAULT: '#E9F0EC', 100: '#E9F0EC', 200: '#CFD8D3', 600: '#0B5D45' },
+        glacier: { DEFAULT: '#0B5D45', light: '#E9F0EC', dark: '#084936', deep: '#0B5D45' },
+        feedback: { positive: '#0B5D45', mixed: '#8A5A0B', negative: '#A83210' },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['IBM Plex Sans', 'system-ui', '-apple-system', 'sans-serif'],
       },
       boxShadow: {
         'soft': '0 2px 10px rgba(24, 44, 69, 0.04), 0 1px 3px rgba(24, 44, 69, 0.02)',

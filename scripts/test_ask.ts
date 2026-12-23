@@ -1,0 +1,54 @@
+import assert from 'node:assert';
+import { answer, parseBudget, understand } from '../src/site/ask';
+import { reviewsOf, topicsOf } from '../src/site/evidence';
+import { SAMPLE_PRODUCTS, SAMPLE_REVIEWS } from '../src/data/mockData';
+import { priceOf } from '../src/utils/search';
+
+const ask = (...turns: string[]) => {
+  const c = understand(turns);
+  return { c, a: answer(c) };
+};
+const tests: Record<string, () => void> = {
+  'reads Indian budgets': () => {
+    assert.equal(parseBudget('under 1 lakh'), 100000);
+    assert.equal(parseBudget('below 30k'), 30000);
+    assert.equal(parseBudget('under ₹50,000'), 50000);
+    assert.equal(parseBudget('within 1.5L'), 150000);
+    assert.equal(parseBudget('40k budget'), 40000);
+    assert.equal(parseBudget('something nice'), undefined);
+  },
+  'keeps to category and budget': () => {
+    const { a } = ask('best laptop under 1 lakh for a student');
+    assert(a.ranked.length > 0);
+    a.ranked.forEach(p => assert(p.category === 'Laptops' && priceOf(p) <= 100000, p.name));
+  },
+  'gaming laptops have graphics cards': () => {
+    ask('gaming laptop').a.ranked.forEach(p => assert(/rtx|gtx|radeon rx/i.test(JSON.stringify(p.specsSummary)), p.name));
+  },
+  'respects "not Apple"': () => {
+    ask('phone with a great camera, not Apple').a.ranked.forEach(p => assert.notEqual(p.brand, 'Apple'));
+  },
+  'finds products by nickname': () => {
+    assert.deepEqual(ask('sony xm5 vs bose qc ultra').c.productIds, ['sony-wh1000xm5', 'bose-qc-ultra']);
+  },
+  'follow-ups refine the question': () => {
+    const before = ask('headphones for long flights').a.winner!;
+    assert(priceOf(ask('headphones for long flights', 'something cheaper').a.winner!) < priceOf(before));
+    assert.equal(ask('headphones for calls', 'actually a phone under 50k').c.category, 'Smartphones');
+  },
+  'asks when it cannot tell': () => assert.equal(ask('hello').a.tone, 'ask'),
+  'says so when nothing fits': () => assert.equal(ask('phone under 5000').a.tone, 'none'),
+  'never counts a review that is off topic': () => {
+    const { a, c } = ask('Pixel 9 battery');
+    a.relevant.forEach(r => assert(c.topics.some(t => topicsOf(r).includes(t))));
+  },
+  'ratings match the reviews': () => {
+    SAMPLE_PRODUCTS.forEach(p => assert.equal(p.sampleReviewCount, reviewsOf(p.id).length, p.name));
+    assert.equal(SAMPLE_PRODUCTS.reduce((n, p) => n + reviewsOf(p.id).length, 0), SAMPLE_REVIEWS.length);
+  },
+};
+let failed = 0;
+Object.entries(tests).forEach(([name, run]) => {
+  try { run(); console.log(`ok    ${name}`); } catch (e) { failed++; console.log(`FAIL  ${name}\n      ${(e as Error).message}`); }
+});
+if (failed) process.exit(1);

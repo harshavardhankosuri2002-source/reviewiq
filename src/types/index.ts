@@ -220,6 +220,7 @@ export interface VoxAiMessage {
     citations: VoxAiCitation[];
     supportingReviewIds: string[];
   }[];
+  recommendedProductIds?: string[];
   isInsufficientEvidence?: boolean;
   insufficientEvidenceReason?: string;
 }
@@ -282,6 +283,8 @@ export interface ShopperPersona {
   tagline: string;
   category: 'smartphones' | 'headphones' | 'all';
   priorities: AttributeKey[];
+  /** Highest price, per category, this shopper would consider. */
+  maxPrice?: Record<string, number>;
   description: string;
 }
 

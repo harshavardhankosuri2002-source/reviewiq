@@ -3867,8 +3867,27 @@ const CORE_REVIEWS: Review[] = [
 
 ];
 
-export const SAMPLE_PRODUCTS: Product[] = [...CORE_PRODUCTS, ...EXTENDED_PRODUCTS];
 export const SAMPLE_REVIEWS: Review[] = [...CORE_REVIEWS, ...EXTENDED_REVIEWS];
+
+/** Rating and review count always come from the reviews in this file, never from typed-in numbers. */
+export const SAMPLE_PRODUCTS: Product[] = [...CORE_PRODUCTS, ...EXTENDED_PRODUCTS].map(p => {
+  const own = SAMPLE_REVIEWS.filter(r => r.productId === p.id);
+  const dates = own.map(r => r.date).sort();
+  return {
+    ...p,
+    sampleReviewCount: own.length,
+    sampleRating: own.length
+      ? Number((own.reduce((sum, r) => sum + r.rating, 0) / own.length).toFixed(1))
+      : 0,
+    dateRange: own.length ? { start: dates[0], end: dates[dates.length - 1] } : p.dateRange,
+  };
+});
+
+export const CATALOGUE_STATS = {
+  products: SAMPLE_PRODUCTS.length,
+  reviews: SAMPLE_REVIEWS.length,
+  categories: new Set(SAMPLE_PRODUCTS.map(p => p.category)).size,
+};
 
 export const ATTRIBUTE_CONFIG: { [key in import('../types').AttributeKey]: { label: string; icon: string; description: string } } = {
   battery: {
@@ -4106,6 +4125,7 @@ export const SHOPPER_PERSONAS: import('../types').ShopperPersona[] = [
     tagline: 'High Price-to-Performance Ratio',
     category: 'all',
     priorities: ['value', 'battery', 'reliability'],
+    maxPrice: { Smartphones: 30000, Laptops: 100000, Wearables: 25000, Tablets: 40000, Headphones: 20000 },
     description: 'Focuses on multi-year software longevity, durable chassis build, and maximum features per dollar.'
   },
   {

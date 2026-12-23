@@ -1,7 +1,7 @@
 import { Product, Review } from '../types';
 import { SAMPLE_PRODUCTS } from '../data/mockData';
 import { findMentionedProduct, priceOf, searchScore } from '../utils/search';
-import { CATEGORY_TOPICS, TOPICS, TOPIC_KEYS, Topic, categoryLabel, positives, rank, reviewsAbout, reviewsOf, reviewsOn } from './evidence';
+import { CATEGORY_TOPICS, TOPICS, TOPIC_KEYS, Topic, categoryLabel, positives, rank, reviewsAbout, reviewsOf, reviewsOn, theCatch } from './evidence';
 
 export interface Criteria {
   category?: string;
@@ -203,11 +203,11 @@ export function answer(c: Criteria): Answer {
 
   const doubt = lowest(relevant);
   const elsewhere = lowest(reviewsOf(winner.id));
-  const theCatch = doubt
+  const catchLine = doubt
     ? quote(doubt)
     : elsewhere
     ? quote(elsewhere)
-    : winner.aiSummary.commonComplaints.points[0] || 'No complaints in the reviews so far.';
+    : theCatch(winner) || 'No complaints in the reviews so far.';
 
   const gaps: string[] = [];
   ranked.slice(0, 3).forEach(p => {
@@ -224,7 +224,7 @@ export function answer(c: Criteria): Answer {
   else gaps.push(`This rests on ${joinList(rests)}. Treat it as a ${c.productIds.length === 1 ? 'first impression' : 'shortlist'}, not a verdict.`);
 
   return {
-    ranked, winner, relevant, why, catch: theCatch, gaps,
+    ranked, winner, relevant, why, catch: catchLine, gaps,
     tone: c.productIds.length === 1 ? 'about' : relevant.length < 2 ? 'thin' : 'pick',
   };
 }

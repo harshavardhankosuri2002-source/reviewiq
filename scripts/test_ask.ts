@@ -57,6 +57,15 @@ const tests: Record<string, () => void> = {
     assert.equal(new Set(SAMPLE_REVIEWS.map(r => r.id)).size, SAMPLE_REVIEWS.length);
     assert.equal(new Set(SAMPLE_PRODUCTS.map(p => p.id)).size, SAMPLE_PRODUCTS.length);
   },
+  'answers about products with real reviews never use unsourced lines': () => {
+    SAMPLE_PRODUCTS.filter(p => reviewsOf(p.id).some(r => r.publication)).forEach(p => {
+      const line = ask(p.name).a.catch;
+      assert(/\(.+\)$/.test(line) || /^No complaints/.test(line), `${p.name}: ${line}`);
+    });
+  },
+  'no product mixes real and made-up reviews': () => {
+    SAMPLE_PRODUCTS.forEach(p => assert.equal(new Set(reviewsOf(p.id).map(r => Boolean(r.publication))).size <= 1, true, p.id));
+  },
   'one review can be good on one topic and bad on another': () => {
     const mood = (t: 'battery' | 'camera') => reviewsAbout('iphone-17', t).find(r => r.publication === 'Macworld')!.sentiment;
     assert.deepEqual([mood('battery'), mood('camera')], ['positive', 'negative']);

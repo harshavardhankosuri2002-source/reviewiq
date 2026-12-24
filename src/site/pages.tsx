@@ -695,7 +695,7 @@ const FollowBar: React.FC<{ onAsk: (q: string) => void; ideas: string[]; onReset
 /* ============================== HOW IT WORKS ============================== */
 export const HowItWorks: React.FC<{ onBusiness: () => void }> = ({ onBusiness }) => {
   usePageTitle('How VOX counts');
-  const real = reviewsOf('airpods-max');
+  const real = reviewsOf('dell-xps-16');
   const [fakes, setFakes] = useState(0);
   const avg = (sum: number, n: number) => (sum / n).toFixed(1);
   const sum = real.reduce((s, r) => s + r.rating, 0);
@@ -718,7 +718,7 @@ export const HowItWorks: React.FC<{ onBusiness: () => void }> = ({ onBusiness })
 
       <section className="band">
         <h2 className="h2">Try to fool it</h2>
-        <p>Add fake five-star reviews to the AirPods Max’s sample reviews. They all arrive on the same day with the same wording, as paid reviews often do.</p>
+        <p>Add fake five-star reviews to the Dell XPS 16’s sample reviews. They all arrive on the same day with the same wording, as paid reviews often do.</p>
         <div className="fool-dots" aria-hidden="true">
           {real.map(r => <span key={r.id} className={`dot ${r.sentiment}`} />)}
           {Array.from({ length: fakes }, (_, i) => <span key={i} className="dot fake" />)}

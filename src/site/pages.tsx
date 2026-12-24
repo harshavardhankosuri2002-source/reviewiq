@@ -638,7 +638,7 @@ export const Ask: React.FC = () => {
               <div className="pick-top">
                 <Photo product={w} />
                 <div>
-                  <span className="lead">{a.tone === 'about' ? 'Here’s the' : a.tone === 'thin' ? 'On thin evidence, the' : 'I’d pick the'}</span>
+                  <span className="lead">{a.tone === 'about' ? 'Here’s the' : a.tone === 'thin' ? 'On thin evidence, the' : a.ranked.length === 1 && a.unreviewed > 0 ? 'The only one here with real reviews: the' : 'I’d pick the'}</span>
                   <h2>{w.name}</h2>
                   <span className="price">{formatINR(w.priceMSRP)}</span>
                 </div>

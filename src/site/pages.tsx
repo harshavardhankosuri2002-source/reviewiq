@@ -23,10 +23,63 @@ const PUBLISHED = published.length;
 const PUBLICATIONS = new Set(published.map(r => r.publication)).size;
 
 /* ============================== HOME ============================== */
+/** One clean cut-out per group. */
+const FACES: Record<string, string> = {
+  Smartphones: 'iphone-16-pro-max', Laptops: 'macbook-pro-16', Wearables: 'galaxy-watch-ultra', Tablets: 'ipad-pro-13-m4', Headphones: 'sony-wh1000xm5',
+};
+const NEW_IN = ['iphone-duo', 'macbook-neo', 'apple-watch-series-11'];
+const EXAMPLES = ['Laptop under 1 lakh for a student', 'Phone with a great camera', 'Watch for running'];
+
+/** The front page says one thing at a time: ask, browse, why it is different, what is new. The proof lives one click deeper. */
 export const Home: React.FC = () => {
   usePageTitle('');
   const { go } = useSite();
-  const [cat, setCat] = useState<string | null>(null);
+  return (
+    <>
+      <section className="hero">
+        <h1>Understand the experience behind the rating.</h1>
+        <AskBox id="home-ask" label="Tell VOX what you need" placeholder="Headphones for long flights" onAsk={q => go(askPath([q]))} />
+        <p className="tries">
+          <span className="muted">Or try</span>
+          {EXAMPLES.map(q => <Link key={q} to={askPath([q])}>{q}</Link>)}
+        </p>
+      </section>
+
+      <nav className="faces" aria-label="Browse by type">
+        {CATEGORIES.map(c => (
+          <Link key={c} to={`/products?category=${c}`}>
+            <Photo product={getProduct(FACES[c])!} />
+            <span>{categoryLabel(c)}</span>
+          </Link>
+        ))}
+      </nav>
+
+      <section className="band">
+        <h2 className="h2">Same earbuds, opposite verdicts.</h2>
+        <Split id="airpods-pro-3" />
+        <p>A star rating hides this. VOX shows you. <Link to="/how-it-works">See how</Link></p>
+      </section>
+
+      <section className="sect">
+        <h2 className="h2">New in</h2>
+        <ul className="near">
+          {NEW_IN.map(id => getProduct(id)!).map(p => (
+            <li key={p.id}>
+              <Link to={`/product/${p.id}`} tabIndex={-1} aria-hidden="true"><Photo product={p} /></Link>
+              <h3><Link to={`/product/${p.id}`}>{p.name}</Link></h3>
+              <span className="muted">{formatINR(p.priceMSRP)}</span>
+            </li>
+          ))}
+        </ul>
+        <Link className="more" to="/products">See all {SAMPLE_PRODUCTS.length} products</Link>
+      </section>
+    </>
+  );
+};
+
+/** Every review on the site as one field of dots. */
+const DotField: React.FC = () => {
+  const { go } = useSite();
   const groups = useMemo(
     () =>
       CATEGORIES.map(c => {
@@ -37,54 +90,24 @@ export const Home: React.FC = () => {
       }),
     []
   );
-  const shown = useMemo(() => {
-    const list = SAMPLE_PRODUCTS.filter(p => !cat || p.category === cat).sort(byEvidence);
-    if (cat) return list.slice(0, 4);
-    const newest = [...list].sort((a, b) => Number(isPublished(b.id)) - Number(isPublished(a.id)) || Number(hasProductPhoto(b.id)) - Number(hasProductPhoto(a.id)) || b.releaseYear - a.releaseYear || byEvidence(a, b));
-    // One from each group, so the front page isn't all headphones
-    return CATEGORIES.map(c => newest.find(p => p.category === c)!).sort(byEvidence);
-  }, [cat]);
-  const g = groups.find(x => x.c === cat);
-
   return (
-    <>
-      <section className="hero">
-        <h1>Understand the experience behind the rating.</h1>
-        <AskBox id="home-ask" label="Tell VOX what you need" placeholder="Headphones for long flights" onAsk={q => go(askPath([q]))} />
-      </section>
-
-      <section className="field">
-        <div className="field-head">
-          <h2>Every dot is one review. {PUBLISHED} are real, from {PUBLICATIONS} publications.</h2>
-          <Legend />
-        </div>
-        <div className="groups">
-          {groups.map(x => (
-            <button key={x.c} type="button" className={`group ${cat && cat !== x.c ? 'dim' : ''}`} aria-pressed={cat === x.c} onClick={() => setCat(cat === x.c ? null : x.c)}>
-              <span className="group-dots" aria-hidden="true">
-                {x.split.flatMap(([s, n]) => Array.from({ length: n }, (_, i) => <span key={s + i} className={`dot ${s}`} />))}
-              </span>
-              <span className="group-name">{categoryLabel(x.c)}</span>
-              <span className="muted">{x.products} products, {x.total} reviews</span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="sect">
-        <h2 className="h2">{cat ? categoryLabel(cat) : 'Newest, with real reviews'}</h2>
-        <ul className="rows">{shown.map(p => <ProductRow key={p.id} product={p} />)}</ul>
-        <Link className="more" to={cat ? `/products?category=${cat}` : '/products'}>
-          {g ? `See all ${g.products} ${categoryLabel(g.c).toLowerCase()}` : `See all ${SAMPLE_PRODUCTS.length} products`}
-        </Link>
-      </section>
-
-      <section className="band">
-        <h2 className="h2">Same earbuds, opposite verdicts.</h2>
-        <Split id="airpods-pro-3" />
-        <p>Both reviewers tested the <Link to="/product/airpods-pro-3">AirPods Pro 3</Link>. A star rating would average them into nothing. VOX shows you the split, so you know to try them on first.</p>
-      </section>
-    </>
+    <section className="field">
+      <div className="field-head">
+        <h2>Every dot is one review. {PUBLISHED} are real, from {PUBLICATIONS} publications.</h2>
+        <Legend />
+      </div>
+      <div className="groups">
+        {groups.map(x => (
+          <button key={x.c} type="button" className="group" onClick={() => go(`/products?category=${x.c}`)}>
+            <span className="group-dots" aria-hidden="true">
+              {x.split.flatMap(([s, n]) => Array.from({ length: n }, (_, i) => <span key={s + i} className={`dot ${s}`} />))}
+            </span>
+            <span className="group-name">{categoryLabel(x.c)}</span>
+            <span className="muted">{x.products} products, {x.total} reviews</span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 };
 
@@ -686,6 +709,8 @@ export const HowItWorks: React.FC<{ onBusiness: () => void }> = ({ onBusiness })
         </ol>
       </section>
 
+      <DotField />
+
       <section className="band">
         <h2 className="h2">Try to fool it</h2>
         <p>Add fake five-star reviews to the AirPods Max’s sample reviews. They all arrive on the same day with the same wording, as paid reviews often do.</p>
@@ -707,7 +732,7 @@ export const HowItWorks: React.FC<{ onBusiness: () => void }> = ({ onBusiness })
       <section className="sect">
         <h2 className="h2">What’s real and what isn’t</h2>
         <div className="prose">
-          <p><strong>Published reviews are real.</strong> {PUBLISHED} reviews from {PUBLICATIONS} publications cover the newest products. VOX sums up each point in its own words and links to the original. Whether a point is good, mixed or bad was judged by hand, from each review’s verdict and its lists of pros and cons, so open the link before you rely on one.</p>
+          <p><strong>Published reviews are real.</strong> {PUBLISHED} reviews from {PUBLICATIONS} publications cover the newest and most popular products. VOX sums up each point in its own words and links to the original. Whether a point is good, mixed or bad was judged by hand, from each review’s verdict and its lists of pros and cons, so open the link before you rely on one.</p>
           <p><strong>Sample reviews are not.</strong> The other {samples.length} were written for this student project. No real customer said them. Only {negatives} are negative, which is kinder than real shoppers would be.</p>
           <p>Prices change often. Newer products show the launch price or the date it was seen. Older ones were typed in by hand, so check the maker’s site before you buy.</p>
           <p>VOX works by fixed rules in your browser. A commercial version would collect real reviews with permission and use a language model to read them.</p>

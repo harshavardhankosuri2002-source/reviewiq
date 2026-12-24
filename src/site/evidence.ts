@@ -139,7 +139,7 @@ export function lovedPoints(p: Product): string[] {
     .filter(x => x.n / x.rs.length > 0.5)
     .sort((a, b) => b.n - a.n || a.rs.length - b.rs.length)
     .slice(0, 3)
-    .map(({ t, rs, n }) => (rs.length === 1 ? `${TOPICS[t].label}: ${rs[0].publication} praises it.` : `${TOPICS[t].label}: praised by ${n === rs.length ? `all ${n}` : `${n} of the ${rs.length}`} who cover it.`));
+    .map(({ t, rs, n }) => `${TOPICS[t].label}, by ${rs.length === 1 ? rs[0].publication : n === rs.length ? `all ${n} who cover it` : `${n} of the ${rs.length} who cover it`}.`);
 }
 export function catchPoints(p: Product): string[] {
   if (!isPublished(p.id)) return [...p.aiSummary.commonComplaints.points, ...p.aiSummary.importantCaveats.points];
@@ -150,8 +150,7 @@ export function catchPoints(p: Product): string[] {
     .slice(0, 3)
     .map(({ t, rs }) => {
       const worst = rs[rs.length - 1];
-      const named = worst.originalText.toLowerCase().includes(TOPICS[t].label.toLowerCase());
-      return `${named ? '' : `${TOPICS[t].label}: `}${worst.originalText} (${worst.publication})`;
+return `${worst.originalText} (${worst.publication} on ${TOPICS[t].inline})`;
     });
 }
 export const loved = (p: Product): string => lovedPoints(p)[0] || '';

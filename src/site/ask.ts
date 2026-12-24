@@ -1,7 +1,7 @@
 import { Product, Review } from '../types';
 import { SAMPLE_PRODUCTS } from '../data/mockData';
 import { findMentionedProduct, priceOf, searchScore } from '../utils/search';
-import { CATEGORY_TOPICS, TOPICS, TOPIC_KEYS, Topic, categoryLabel, positives, rank, reviewsAbout, reviewsOf, reviewsOn, theCatch } from './evidence';
+import { CATEGORY_TOPICS, TOPICS, TOPIC_KEYS, Topic, categoryLabel, positives, rank, reviewsAbout, reviewsOf, reviewsOn, isPublished, theCatch } from './evidence';
 
 export interface Criteria {
   category?: string;
@@ -141,6 +141,8 @@ export interface Answer {
   catch: string;
   tone: 'pick' | 'thin' | 'about' | 'none' | 'ask';
   gaps: string[];
+  /** Products that fit but have no real reviews, so VOX won't recommend them. */
+  unreviewed: number;
 }
 
 export const joinList = (xs: string[], word = 'and'): string =>
@@ -168,7 +170,7 @@ const clip = (r: Review): string => {
 };
 
 export function answer(c: Criteria): Answer {
-  if (!c.category && !c.productIds.length) return { ranked: [], relevant: [], why: '', catch: '', tone: 'ask', gaps: [] };
+  if (!c.category && !c.productIds.length) return { ranked: [], relevant: [], why: '', catch: '', tone: 'ask', gaps: [], unreviewed: 0 };
   const pool = c.productIds.length
     ? SAMPLE_PRODUCTS.filter(p => c.productIds.includes(p.id))
     : SAMPLE_PRODUCTS.filter(
@@ -179,10 +181,13 @@ export function answer(c: Criteria): Answer {
           (!c.brands.length || p.brand.split(' / ').some(b => c.brands.includes(b))) &&
           !p.brand.split(' / ').some(b => c.notBrands.includes(b))
       );
-  const all = rank(pool, c.topics);
+  // Nobody should spend money on reviews written for a demo. Those products answer only when asked for by name.
+  const fit = c.productIds.length ? pool : pool.filter(p => isPublished(p.id));
+  const unreviewed = pool.length - fit.length;
+  const all = rank(fit, c.topics);
   const ranked = all.slice(0, 5);
   const winner = ranked[0];
-  if (!winner) return { ranked, relevant: [], why: '', catch: '', tone: 'none', gaps: [] };
+  if (!winner) return { ranked, relevant: [], why: '', catch: '', tone: 'none', gaps: [], unreviewed };
 
   const relevant = reviewsOn(winner.id, c.topics);
   const pos = positives(relevant);
@@ -220,11 +225,12 @@ export function answer(c: Criteria): Answer {
   const seen = used.length;
   const real = used.filter(r => r.publication).length;
   const rests = [real && `${real} published ${real === 1 ? 'review' : 'reviews'}`, seen - real && `${seen - real} sample ${seen - real === 1 ? 'review' : 'reviews'} written for this demo`].filter(Boolean) as string[];
+  if (unreviewed) gaps.push(`${unreviewed} other ${unreviewed === 1 ? 'product fits' : 'products fit'}, but I have no real reviews of ${unreviewed === 1 ? 'it' : 'them'}, so I left ${unreviewed === 1 ? 'it' : 'them'} out.`);
   if (seen === 0) gaps.push('No reviews cover this yet, so there’s nothing to count.');
   else gaps.push(`This rests on ${joinList(rests)}. Treat it as a ${c.productIds.length === 1 ? 'first impression' : 'shortlist'}, not a verdict.`);
 
   return {
-    ranked, winner, relevant, why, catch: catchLine, gaps,
+    ranked, winner, relevant, why, catch: catchLine, gaps, unreviewed,
     tone: c.productIds.length === 1 ? 'about' : relevant.length < 2 ? 'thin' : 'pick',
   };
 }

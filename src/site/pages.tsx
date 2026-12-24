@@ -9,6 +9,7 @@ import {
 } from './evidence';
 import { answer, Criteria, describe, followUps, joinList, understand } from './ask';
 import { hasProductPhoto } from '../components/ProductImage';
+import { Opinion } from './Opinion';
 import { photoCredit } from '../data/photos';
 import { AskBox, Dot, DotButtons, Legend, Link, Photo, PickButton, ProductRow, Reader, SaveButton, SourceLink, Takes, reviewMeta, usePageTitle, useSite } from './ui';
 
@@ -62,7 +63,7 @@ export const Home: React.FC = () => {
 
       <section className="sect">
         <h2 className="h2">New in</h2>
-        <ul className="near">
+        <ul className="near newin">
           {NEW_IN.map(id => getProduct(id)!).map(p => (
             <li key={p.id}>
               <Link to={`/product/${p.id}`} tabIndex={-1} aria-hidden="true"><Photo product={p} /></Link>
@@ -302,15 +303,17 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
       <section className="sect">
         <div className="two wide-gap">
           <div>
-            <h2 className="h2">Loved</h2>
+            <h2 className="h2">{isPublished(p.id) ? 'Buy it for' : 'Loved'}</h2>
             <ul className="points">{lovedPoints(p).map(x => <li key={x}>{x}</li>)}</ul>
           </div>
           <div>
-            <h2 className="h2">The catch</h2>
+            <h2 className="h2">{isPublished(p.id) ? 'Think twice about' : 'The catch'}</h2>
             <ul className="points">{catchPoints(p).map(x => <li key={x}>{x}</li>)}</ul>
           </div>
         </div>
       </section>
+
+      <Opinion kind="product" id={p.id} topics={CATEGORY_TOPICS[p.category]} />
 
       {split && (
         <section className="band">
@@ -624,7 +627,8 @@ export const Ask: React.FC = () => {
 
       {!w ? (
         <div className="empty">
-          <p>I don’t have any {describe(c)}.</p>
+          <p>{a.unreviewed ? `I know of ${a.unreviewed} ${describe(c)}, but I have no real reviews of them yet, so I won’t recommend one.` : `I don’t have any ${describe(c)}.`}</p>
+          {a.unreviewed > 0 && <Link className="btn line" to={`/products?category=${c.category}`}>Browse them</Link>}
           {c.max && <button type="button" className="btn green" onClick={() => setEdit({ ...edit, dropMax: true })}>Ignore the budget</button>}
         </div>
       ) : (
@@ -670,6 +674,7 @@ export const Ask: React.FC = () => {
             <h2 className="h2">What I can’t tell you</h2>
             <div>{a.gaps.map(g => <p key={g}>{g}</p>)}</div>
           </div>
+          <Opinion kind="ask" id="ask-vox" about={`${turns.join(' / ')} > ${w.id}`} />
         </>
       )}
       <FollowBar onAsk={ask} ideas={w ? followUps(c, a) : []} onReset={() => go('/ask')} />
@@ -733,7 +738,7 @@ export const HowItWorks: React.FC<{ onBusiness: () => void }> = ({ onBusiness })
         <h2 className="h2">What’s real and what isn’t</h2>
         <div className="prose">
           <p><strong>Published reviews are real.</strong> {PUBLISHED} reviews from {PUBLICATIONS} publications cover the newest and most popular products. VOX sums up each point in its own words and links to the original. Whether a point is good, mixed or bad was judged by hand, from each review’s verdict and its lists of pros and cons, so open the link before you rely on one.</p>
-          <p><strong>Sample reviews are not.</strong> The other {samples.length} were written for this student project. No real customer said them. Only {negatives} are negative, which is kinder than real shoppers would be.</p>
+          <p><strong>Sample reviews are not.</strong> The other {samples.length} were written for this student project. No real customer said them. Only {negatives} are negative, which is kinder than real shoppers would be. Ask VOX never recommends a product on these alone.</p>
           <p>Prices change often. Newer products show the launch price or the date it was seen. Older ones were typed in by hand, so check the maker’s site before you buy.</p>
           <p>VOX works by fixed rules in your browser. A commercial version would collect real reviews with permission and use a language model to read them.</p>
         </div>

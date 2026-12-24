@@ -207,6 +207,17 @@ body { margin: 0; background: var(--ground); color: var(--ink); font-family: 'IB
 .near { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .near li { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .near .photo { width: 100%; height: 220px; }
+.newin .photo { height: auto; aspect-ratio: 1; }
+.opinion { margin: 64px var(--pad) 0; padding: 32px 0 0; border-top: 1px solid var(--ink); }
+.ask-page .opinion { margin-inline: 0; }
+.opinion form { display: grid; gap: 14px; max-width: 640px; }
+.opinion fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.opinion .chips.tight { padding: 12px 0 6px; }
+.opinion textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--ink); border-radius: 6px; background: var(--paper); font: inherit; color: var(--ink); resize: vertical; }
+.opinion .tick { display: flex; align-items: center; gap: 10px; }
+.opinion .tick input { width: 20px; height: 20px; accent-color: var(--green); }
+.opinion .acts + .muted, .opinion p + .muted { padding-top: 14px; }
+.opinion .wrong { color: var(--rust); padding-top: 12px; }
 .near a:first-child { width: 100%; }
 .near h3 { padding-top: 6px; font-family: var(--head); font-weight: 600; font-size: 23px; line-height: 1.15; letter-spacing: -.02em; }
 .near .btn { margin-top: 6px; }

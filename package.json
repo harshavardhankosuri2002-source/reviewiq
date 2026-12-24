@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "test": "esbuild scripts/test_ask.ts --bundle --platform=node --format=cjs --outfile=node_modules/.cache/test_ask.cjs --log-level=error && node node_modules/.cache/test_ask.cjs"
+    "test": "esbuild scripts/test_ask.ts --bundle --platform=node --format=cjs --outfile=node_modules/.cache/test_ask.cjs --log-level=error && node node_modules/.cache/test_ask.cjs && esbuild scripts/test_opinions.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/test_opinions.mjs --log-level=error && node node_modules/.cache/test_opinions.mjs"
   },
   "dependencies": {
     "@fontsource/familjen-grotesk": "^5.3.1",

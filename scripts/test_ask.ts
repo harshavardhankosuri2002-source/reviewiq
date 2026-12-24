@@ -22,6 +22,12 @@ const tests: Record<string, () => void> = {
     assert(a.ranked.length > 0);
     a.ranked.forEach(p => assert(p.category === 'Laptops' && priceOf(p) <= 100000, p.name));
   },
+  'recommends only products with real reviews': () => {
+    ['laptop', 'phone under 30k', 'headphones for long flights', 'watch', 'tablet for films'].forEach(q =>
+      ask(q).a.ranked.forEach(p => assert(reviewsOf(p.id).every(r => r.publication) && reviewsOf(p.id).length, `${q}: ${p.name}`)));
+    const g = ask('gaming laptop').a;
+    assert(g.tone === 'none' && g.unreviewed > 0);
+  },
   'gaming laptops have graphics cards': () => {
     ask('gaming laptop').a.ranked.forEach(p => assert(/rtx|gtx|radeon rx/i.test(JSON.stringify(p.specsSummary)), p.name));
   },

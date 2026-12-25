@@ -843,6 +843,21 @@ const ROWS: Record<string, Row[]> = {
     ['T3', 'https://www.t3.com/reviews/nothing-ear-review', 'p', [['comfort', 'p', 'A comfortable fit.'], ['anc', 'm', 'Good, but not the best it has tried.'], ['value', 'm', 'Not a big step up from the Ear (2).']]],
     ['Stuff', 'https://www.stuff.tv/review/nothing-ear-review/', 'p', [['sound', 'p', 'Enjoyable, with plenty to adjust.'], ['anc', 'p', 'A small step up.'], ['battery', 'p', 'It lasts longer than before.'], ['value', 'n', 'The cheaper Ear (a) is not far behind.']]],
   ],
+  'realme-gt-6': [
+    ['91mobiles', 'https://www.91mobiles.com/reviews/realme-gt-6-review/', 'p', [['screen', 'p', 'An excellent screen.'], ['performance', 'p', 'Impressive speed.'], ['camera', 'm', 'The main camera is good, the ultrawide average.'], ['battery', 'p', 'Respectable battery life.']]],
+    ['Beebom', 'https://beebom.com/realme-gt-6-review/', 'p', [['value', 'p', 'It gives a lot of speed for the money.'], ['battery', 'p', 'Battery life this solid is rare.'], ['camera', 'p', 'Better cameras than its closest rivals.']]],
+  ],
+  'xiaomi-13t-pro': [
+    ['Expert Reviews', 'https://www.expertreviews.co.uk/technology/phones/xiaomi-13t-pro-review', 'm', [['performance', 'p', 'Strong speed.'], ['battery', 'm', 'Charging is very fast, but battery life has issues.'], ['software', 'n', 'Clumsy software.']]],
+    ['Stuff', 'https://www.stuff.tv/review/xiaomi-13t-pro-review/', 'p', [['camera', 'm', 'Very capable, though colours can be too vivid.'], ['performance', 'p', 'Close to a top phone.'], ['screen', 'p', 'A vibrant screen.'], ['build', 'n', 'Rivals feel better than its plastic body.']]],
+  ],
+  'xiaomi-14-pro': [
+    ['Gizmochina', 'https://www.gizmochina.com/2023/11/10/xiaomi-14-pro-full-review-maybe-it-should-be-named-as-xiaomi-14-plus/', 'p', [['battery', 'p', 'Excellent battery life, and a full charge in about 25 minutes.'], ['screen', 'p', 'Better than the Xiaomi 14’s, and very good for video.'], ['software', 'p', 'Smoother than Xiaomi’s earlier software.']]],
+  ],
+  'garmin-instinct-2x-solar': [
+    ['Android Central', 'https://www.androidcentral.com/wearables/garmin-instinct-2x-solar-review', 'p', [['battery', 'p', 'It lasts for weeks.'], ['build', 'p', 'Built to survive heat, knocks and water, with a strong torch.'], ['comfort', 'n', 'Large and heavy.'], ['screen', 'n', 'Low resolution.']]],
+    ['Wareable', 'https://www.wareable.com/garmin/garmin-instinct-2x-review', 'p', [['battery', 'm', 'It falls short of the promised battery life.'], ['screen', 'n', 'Poor by modern standards.']]],
+  ],
   'sony-wh1000xm5': [
     ['Laptop Mag', 'https://www.laptopmag.com/reviews/sony-wh-1000xm5', 'p', [['sound', 'p', 'Balanced and spacious.'], ['anc', 'p', 'Excellent noise cancelling that adapts to you.'], ['calls', 'p', 'Remarkable call quality.'], ['battery', 'p', 'Long battery life.'], ['comfort', 'p', 'More comfortable than the XM4.'], ['value', 'n', 'Very expensive.']]],
     ['TechRadar', 'https://www.techradar.com/reviews/sony-wh-1000xm5-wireless-headphones', 'p', [['anc', 'p', 'Excellent noise cancelling.'], ['sound', 'p', 'Wonderful sound.'], ['portable', 'n', 'The new design is harder to carry.']]],

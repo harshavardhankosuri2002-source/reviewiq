@@ -1,5 +1,6 @@
 import { Product, Review, ReviewSentiment, Take } from '../types';
 import { SAMPLE_PRODUCTS, SAMPLE_REVIEWS } from '../data/mockData';
+import { NEWER } from '../data/newer';
 import { priceOf } from '../utils/search';
 
 export type Topic =
@@ -83,7 +84,7 @@ export const reviewsAbout = (productId: string, topic: Topic): Review[] => revie
 export const isPublished = (productId: string): boolean => reviewsOf(productId).some(r => r.publication);
 
 export const kindLabel = (productId: string): string =>
-  reviewsOf(productId).length ? (isPublished(productId) ? 'Published reviews' : 'Sample reviews') : '';
+  reviewsOf(productId).length ? 'Published reviews' : '';
 
 /** The topic published reviewers disagree on most, if two or more sit on opposite sides. */
 export function splitOn(productId: string): { topic: Topic; for: Review; against: Review } | undefined {
@@ -102,14 +103,12 @@ export const positives = (list: Review[]): number => list.filter(r => r.sentimen
 
 /**
  * Share of positive reviews, pulled toward one half when there are few. A mixed review counts half.
- * One glowing published review scores 67, not 100. Sample reviews carry half the weight of published ones,
- * so invented praise can't outrank a real verdict. No reviews scores 40, a little worse than an even split.
+ * One glowing review scores 67, not 100. No reviews scores 40, a little worse than an even split.
  */
 export const score = (list: Review[]): number => {
   if (!list.length) return 0.4;
-  const weight = (r: Review) => (r.publication ? 1 : 0.5);
-  const good = list.reduce((s, r) => s + weight(r) * (r.sentiment === 'positive' ? 1 : r.sentiment === 'mixed' ? 0.5 : 0), 0);
-  return (good + 1) / (list.reduce((s, r) => s + weight(r), 0) + 2);
+  const good = list.reduce((s, r) => s + (r.sentiment === 'positive' ? 1 : r.sentiment === 'mixed' ? 0.5 : 0), 0);
+  return (good + 1) / (list.length + 2);
 };
 
 export const topicScore = (productId: string, topics: Topic[]): number =>
@@ -133,7 +132,7 @@ export const sourceLabel = (s: string): string =>
 /** For published reviews, the summary is counted from the reviews instead of written by hand. */
 const byTopic = (p: Product) => CATEGORY_TOPICS[p.category].map(t => ({ t, rs: reviewsAbout(p.id, t) })).filter(x => x.rs.length);
 export function lovedPoints(p: Product): string[] {
-  if (!isPublished(p.id)) return p.aiSummary.appreciatedFeatures.points;
+  if (!isPublished(p.id)) return [];
   return byTopic(p)
     .map(x => ({ ...x, n: positives(x.rs) }))
     .filter(x => x.n / x.rs.length > 0.5)
@@ -142,7 +141,7 @@ export function lovedPoints(p: Product): string[] {
     .map(({ t, rs, n }) => `${TOPICS[t].label}, by ${rs.length === 1 ? rs[0].publication : n === rs.length ? `all ${n} who cover it` : `${n} of the ${rs.length} who cover it`}.`);
 }
 export function catchPoints(p: Product): string[] {
-  if (!isPublished(p.id)) return [...p.aiSummary.commonComplaints.points, ...p.aiSummary.importantCaveats.points];
+  if (!isPublished(p.id)) return [];
   return byTopic(p)
     .map(x => ({ ...x, bad: x.rs.filter(r => r.sentiment === 'negative').length, meh: x.rs.filter(r => r.sentiment === 'mixed').length }))
     .filter(x => x.bad + x.meh)
@@ -153,8 +152,20 @@ export function catchPoints(p: Product): string[] {
 return `${worst.originalText} (${worst.publication} on ${TOPICS[t].inline})`;
     });
 }
-export const loved = (p: Product): string => lovedPoints(p)[0] || '';
-export const theCatch = (p: Product): string => catchPoints(p)[0] || '';
+export const loved = (p: Product): string => lovedPoints(p)[0] || (isPublished(p.id) ? 'Nothing most reviewers agree on.' : 'No real reviews yet.');
+export const theCatch = (p: Product): string => catchPoints(p)[0] || (isPublished(p.id) ? 'No complaints in the reviews read so far.' : 'No real reviews yet.');
+
+/** The successor, when VOX has it too. */
+export const newerThan = (p: Product): Product | undefined => getProduct(NEWER[p.id]);
+
+/** Launch and dated prices are checked. The rest were typed in by hand, so they are called guides. */
+export const priceNote = (p: Product): string => p.priceNote || 'Rough guide, not a live price';
+const shopName = (p: Product) => encodeURIComponent(p.name.replace(/[()"]/g, ' ').replace(/\s+/g, ' ').trim());
+/** Plain searches. VOX earns nothing from them. */
+export const shops = (p: Product) => [
+  { name: 'Amazon', url: `https://www.amazon.in/s?k=${shopName(p)}` },
+  { name: 'Flipkart', url: `https://www.flipkart.com/search?q=${shopName(p)}` },
+];
 
 /** Products to weigh this one against: same category, closest in price. */
 export const similarTo = (p: Product, n = 3): Product[] =>

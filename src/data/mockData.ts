@@ -3868,9 +3868,8 @@ const CORE_REVIEWS: Review[] = [
 
 ];
 
-/** Reviews written for this demo, plus real published ones, which carry a `publication` and a link. A product with real reviews drops its made-up ones. */
-const covered = new Set(PUBLISHED_REVIEWS.map(r => r.productId));
-export const SAMPLE_REVIEWS: Review[] = [...[...CORE_REVIEWS, ...EXTENDED_REVIEWS].filter(r => !covered.has(r.productId)), ...PUBLISHED_REVIEWS];
+/** Only real, published reviews. The invented ones the prototype began with are no longer used anywhere. */
+export const SAMPLE_REVIEWS: Review[] = PUBLISHED_REVIEWS;
 
 /** Rating and review count always come from the reviews in this file, never from typed-in numbers. */
 export const SAMPLE_PRODUCTS: Product[] = [...PUBLISHED_PRODUCTS, ...CORE_PRODUCTS, ...EXTENDED_PRODUCTS].map(p => {

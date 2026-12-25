@@ -4,12 +4,12 @@ import { SAMPLE_PRODUCTS, SAMPLE_REVIEWS, SHOPPER_PERSONAS } from '../data/mockD
 import { formatINR } from '../utils/currency';
 import { priceOf, searchScore } from '../utils/search';
 import {
-  CATEGORIES, CATEGORY_TOPICS, TOPICS, Topic, categoryLabel, catchPoints, countLabel, getProduct, isPublished, kindLabel, loved, lovedPoints,
-  rank, reviewsAbout, reviewsOf, score, similarTo, splitOn, theCatch, topicsOf,
+  CATEGORIES, CATEGORY_TOPICS, TOPICS, Topic, categoryLabel, catchPoints, countLabel, getProduct, isPublished, loved, lovedPoints,
+  newerThan, priceNote, rank, reviewsAbout, reviewsOf, score, shops, similarTo, splitOn, theCatch, topicsOf,
 } from './evidence';
 import { joinList } from './ask';
 import { hasProductPhoto } from '../components/ProductImage';
-import { Opinion } from './Opinion';
+import { Opinion, ReportMistake } from './Opinion';
 import { photoCredit } from '../data/photos';
 import { AskBox, Dot, DotButtons, Legend, Link, Photo, PickButton, ProductRow, Reader, SaveButton, SourceLink, Takes, reviewMeta, usePageTitle, useSite } from './ui';
 
@@ -19,9 +19,8 @@ const byEvidence = (a: Product, b: Product) =>
   Number(isPublished(b.id)) - Number(isPublished(a.id)) || Number(hasProductPhoto(b.id)) - Number(hasProductPhoto(a.id)) || reviewsOf(b.id).length - reviewsOf(a.id).length || score(reviewsOf(b.id)) - score(reviewsOf(a.id));
 const askPath = (turns: string[]) => `/ask?${turns.map(t => `q=${encodeURIComponent(t)}`).join('&')}`;
 
-const published = SAMPLE_REVIEWS.filter(r => r.publication);
-const PUBLISHED = published.length;
-const PUBLICATIONS = new Set(published.map(r => r.publication)).size;
+const PUBLISHED = SAMPLE_REVIEWS.length;
+const PUBLICATIONS = new Set(SAMPLE_REVIEWS.map(r => r.publication)).size;
 
 /* ============================== HOME ============================== */
 /** One clean cut-out per group. */
@@ -94,7 +93,7 @@ const DotField: React.FC = () => {
   return (
     <section className="field">
       <div className="field-head">
-        <h2>Every dot is one review. {PUBLISHED} are real, from {PUBLICATIONS} publications.</h2>
+        <h2>Every dot is one real review. There are {PUBLISHED}, from {PUBLICATIONS} publications.</h2>
         <Legend />
       </div>
       <div className="groups">
@@ -221,13 +220,6 @@ export const Products: React.FC = () => {
           </select>
         </div>
         <div>
-          <label htmlFor="f-real">Reviews</label>
-          <select id="f-real" value={real ? 'published' : ''} onChange={e => set({ reviews: e.target.value })}>
-            <option value="">All</option>
-            <option value="published">Published only</option>
-          </select>
-        </div>
-        <div>
           <label htmlFor="f-sort">Order</label>
           <select id="f-sort" value={sort} onChange={e => set({ sort: e.target.value })}>
             {persona && <option value="fit">Best fit</option>}
@@ -242,7 +234,8 @@ export const Products: React.FC = () => {
       <div className="found">
         <span aria-live="polite">
           {list.length} {list.length === 1 ? 'product' : 'products'}
-          {persona && sort === 'fit' ? `, ranked on ${joinList((PERSONA_TOPICS[persona.id] || []).map(t => TOPICS[t].inline))}` : ''}
+          {'. Prices are guides, not live'}
+          {persona && sort === 'fit' ? `. Ranked on ${joinList((PERSONA_TOPICS[persona.id] || []).map(t => TOPICS[t].inline))}` : ''}
         </span>
         {filtered && <button type="button" className="linkish" onClick={() => go('/products')}>Clear filters</button>}
       </div>
@@ -283,6 +276,7 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
   const list = all.filter(r => (!topic || topicsOf(r).includes(topic)) && (!mood || r.sentiment === mood));
   const credit = photoCredit(p.id);
   const split = splitOn(p.id);
+  const newer = newerThan(p);
 
   return (
     <>
@@ -291,27 +285,35 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
           <Photo product={p} className="big" />
           <div className="product-id">
             <h1 className="h1">{p.name}</h1>
-            <span className="price">{formatINR(p.priceMSRP)}{p.priceNote && <span className="muted note">{p.priceNote}</span>}</span>
+            <span className="price">{formatINR(p.priceMSRP)}<span className="muted note">{priceNote(p)}</span></span>
+            <span className="shops">Today’s price: {shops(p).map(s => <a key={s.name} href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a>)}</span>
             <DotButtons reviews={all} selected={sel ?? all[0]?.id} onSelect={setSel} name={p.name} />
-            <span>{countLabel(all)}{all.length > 0 && all.length < 5 ? ', too few to be sure' : ''}{all.length > 0 && <span className={`kind ${isPublished(p.id) ? 'real' : ''}`}>{kindLabel(p.id)}</span>}</span>
+            <span>{countLabel(all)}{all.length > 0 && all.length < 5 ? ', too few to be sure' : ''}</span>
             <div className="acts"><PickButton product={p} /><SaveButton product={p} /></div>
           </div>
         </div>
         <Reader reviews={all} selected={sel} onSelect={setSel} />
       </section>
 
-      <section className="sect">
+      {newer && (
+        <section className="newer">
+          <p><strong>There’s a newer one.</strong> The <Link to={`/product/${newer.id}`}>{newer.name}</Link> came out in {newer.releaseYear}, and this one in {p.releaseYear}. Buy this only if the price is right.</p>
+          <button type="button" className="btn line" onClick={() => { setPicks([p.id, newer.id]); go('/compare'); }}>Compare them</button>
+        </section>
+      )}
+
+      {all.length > 0 && <section className="sect">
         <div className="two wide-gap">
           <div>
-            <h2 className="h2">{isPublished(p.id) ? 'Buy it for' : 'Loved'}</h2>
-            <ul className="points">{lovedPoints(p).map(x => <li key={x}>{x}</li>)}</ul>
+            <h2 className="h2">Buy it for</h2>
+            <ul className="points">{(lovedPoints(p).length ? lovedPoints(p) : [loved(p)]).map(x => <li key={x}>{x}</li>)}</ul>
           </div>
           <div>
-            <h2 className="h2">{isPublished(p.id) ? 'Think twice about' : 'The catch'}</h2>
-            <ul className="points">{catchPoints(p).map(x => <li key={x}>{x}</li>)}</ul>
+            <h2 className="h2">Think twice about</h2>
+            <ul className="points">{(catchPoints(p).length ? catchPoints(p) : [theCatch(p)]).map(x => <li key={x}>{x}</li>)}</ul>
           </div>
         </div>
-      </section>
+      </section>}
 
       <Opinion kind="product" id={p.id} topics={CATEGORY_TOPICS[p.category]} />
 
@@ -347,6 +349,7 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
 
       <section className="sect">
         <h2 className="h2">Specs</h2>
+        {!p.priceNote && <p className="muted pad">Typed in by hand, so check anything you rely on with the maker.</p>}
         <dl className="specs">
           {Object.entries(p.specsSummary).filter(([, v]) => v).map(([k, v]) => (
             <div key={k}><dt>{specName(k)}</dt><dd>{v}</dd></div>
@@ -402,8 +405,11 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
             ))}
           </ul>
           {!list.length && <p className="pad">No reviews match that.</p>}
+          <p className="muted pad">Most reviews are written around launch, so later updates may have changed things.</p>
         </section>
       )}
+
+      <ReportMistake id={p.id} />
 
       <section className="sect">
         <h2 className="h2">Close in price</h2>
@@ -494,7 +500,7 @@ export const Compare: React.FC = () => {
                 <th scope="col" key={p.id}>
                   <Photo product={p} />
                   <Link to={`/product/${p.id}`} className="cmp-name">{p.name}</Link>
-                  <span className="price">{formatINR(p.priceMSRP)}</span>
+                  <span className="price">{formatINR(p.priceMSRP)}<span className="muted note">{priceNote(p)}</span></span>
                   <button type="button" className="linkish" onClick={() => togglePick(p.id)} aria-label={`Remove ${p.name}`}>Remove</button>
                 </th>
               ))}
@@ -572,8 +578,6 @@ export const HowItWorks: React.FC<{ onBusiness: () => void }> = ({ onBusiness })
   const [fakes, setFakes] = useState(0);
   const avg = (sum: number, n: number) => (sum / n).toFixed(1);
   const sum = real.reduce((s, r) => s + r.rating, 0);
-  const samples = SAMPLE_REVIEWS.filter(r => !r.publication);
-  const negatives = samples.filter(r => r.sentiment === 'negative').length;
 
   return (
     <>
@@ -581,8 +585,8 @@ export const HowItWorks: React.FC<{ onBusiness: () => void }> = ({ onBusiness })
         <h1 className="h1 huge">How VOX counts</h1>
         <ol className="steps">
           <li><h2>Read every review.</h2><p>Each one becomes a dot: positive, mixed or negative.</p></li>
-          <li><h2>Sort by topic.</h2><p>A review counts for battery only if it talks about battery. A published review can be green for battery and hollow for the camera.</p></li>
-          <li><h2>Distrust small numbers.</h2><p>One perfect published review scores {Math.round((2 / 3) * 100)} out of 100. Five score {Math.round((6 / 7) * 100)}. A mixed review counts half, and so does any sample review.</p></li>
+          <li><h2>Sort by topic.</h2><p>A review counts for battery only if it talks about battery. A review can be green for battery and hollow for the camera.</p></li>
+          <li><h2>Distrust small numbers.</h2><p>One perfect review scores {Math.round((2 / 3) * 100)} out of 100. Five score {Math.round((6 / 7) * 100)}. A mixed review counts half.</p></li>
           <li><h2>Show the evidence.</h2><p>Every score is made of dots, and every dot opens the review behind it.</p></li>
         </ol>
       </section>
@@ -608,12 +612,17 @@ export const HowItWorks: React.FC<{ onBusiness: () => void }> = ({ onBusiness })
       </section>
 
       <section className="sect">
-        <h2 className="h2">What’s real and what isn’t</h2>
+        <h2 className="h2">What you can rely on</h2>
         <div className="prose">
-          <p><strong>Published reviews are real.</strong> {PUBLISHED} reviews from {PUBLICATIONS} publications cover the newest and most popular products. VOX sums up each point in its own words and links to the original. Whether a point is good, mixed or bad was judged by hand, from each review’s verdict and its lists of pros and cons, so open the link before you rely on one.</p>
-          <p><strong>Sample reviews are not.</strong> The other {samples.length} were written for this student project. No real customer said them. {negatives ? `Only ${negatives} ${negatives === 1 ? 'is' : 'are'}` : 'None are'} negative, which is kinder than real shoppers would be. Ask VOX never recommends a product on these alone.</p>
-          <p>Prices change often. Newer products show the launch price or the date it was seen. Older ones were typed in by hand, so check the maker’s site before you buy.</p>
-          <p>Fixed rules do the counting and the ranking. In Ask VOX, Google’s Gemini holds the conversation. It can only look products up in this site’s published reviews, but it can still word something badly, so check the reviews under its reply. A commercial version would also collect customer reviews, with permission.</p>
+          <p><strong>Every review is real.</strong> {PUBLISHED} reviews from {PUBLICATIONS} publications. VOX sums up each point in its own words and links to the original. Whether a point is good, mixed or bad was judged by hand, so open the link before you rely on one. {SAMPLE_PRODUCTS.filter(p => !isPublished(p.id)).length} products have no real review yet, and VOX says so instead of guessing.</p>
+          <p><strong>Nobody pays VOX.</strong> There are no ads, no paid placements, no commission on the shop links and nothing to unlock. If that ever changes, this page will say so first.</p>
+          <p><strong>Prices are not live.</strong> Newer products show the launch price or the date it was seen. Older ones are rough guides typed in by hand. Use the shop links on each product for today’s price.</p>
+          <p><strong>The assistant can be wrong.</strong> Fixed rules do the counting and the ranking. In Ask VOX, Google’s Gemini holds the conversation. It can only look products up in these reviews, but it can still word something badly, so check the reviews under its reply.</p>
+        </div>
+        <h2 className="h2">Corrections</h2>
+        <div className="prose">
+          <p>25 December 2026: checked about 340 older reviews against the original pages. Removed 4 with dead links, reworded 12 that were unfair or incomplete, and took down the last invented reviews from the first version of this prototype.</p>
+          <p>Seen something wrong? Every product page has a “Report a mistake” link.</p>
         </div>
         <button type="button" className="btn line" onClick={onBusiness}>See the business case</button>
       </section>

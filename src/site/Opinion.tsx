@@ -97,3 +97,37 @@ export const Opinion: React.FC<{ kind: 'product' | 'ask'; id: string; topics?: T
     </section>
   );
 };
+
+/** A quiet way to tell VOX that a price, spec, link or summary is wrong. Hidden until the database is connected. */
+export const ReportMistake: React.FC<{ id: string }> = ({ id }) => {
+  const [ready, setReady] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState('');
+  const [state, setState] = useState<'idle' | 'busy' | 'sent' | 'failed'>('idle');
+  useEffect(() => {
+    let live = true;
+    setOpen(false); setNote(''); setState('idle');
+    call(undefined, id).then(() => live && setReady(true)).catch(() => {});
+    return () => { live = false; };
+  }, [id]);
+  if (!ready) return null;
+  if (state === 'sent') return <section className="opinion report"><p role="status">Thanks. We’ll check it.</p></section>;
+  if (!open) return <section className="opinion report"><button type="button" className="linkish" onClick={() => setOpen(true)}>Report a mistake on this page</button></section>;
+  return (
+    <section className="opinion report">
+      <form onSubmit={async e => {
+        e.preventDefault(); setState('busy');
+        try { await call({ id, report: true, note }); setState('sent'); } catch { setState('failed'); }
+      }}>
+        <label htmlFor="report">What’s wrong, and where?</label>
+        <textarea id="report" autoFocus rows={3} maxLength={280} value={note} onChange={e => setNote(e.target.value)} placeholder="The battery size is wrong" />
+        <div className="acts">
+          <button type="submit" className="btn green" disabled={state === 'busy' || note.trim().length < 5}>Send</button>
+          <button type="button" className="btn line" onClick={() => setOpen(false)}>Cancel</button>
+        </div>
+        {state === 'failed' && <p role="alert" className="wrong">That didn’t send. Please try again.</p>}
+        <p className="muted">Saved without your name. Please leave out personal details.</p>
+      </form>
+    </section>
+  );
+};

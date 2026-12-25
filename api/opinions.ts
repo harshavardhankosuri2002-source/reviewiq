@@ -64,13 +64,19 @@ export async function POST(request: Request) {
   } catch {
     return json({ error: 'bad request' }, 400);
   }
-  if (!b || !ID.test(b.id) || !SAYS.includes(b.say)) return json({ error: 'bad request' }, 400);
+  const report = b?.report === true && String(b.note || '').trim().length >= 5;
+  if (!b || !ID.test(b.id) || !(report || SAYS.includes(b.say))) return json({ error: 'bad request' }, 400);
   const day = new Date().toISOString().slice(0, 10);
   const ip = (request.headers.get('x-forwarded-for') || '').split(',')[0].trim();
   const who = `limit:${createHash('sha256').update(`${ip}|${day}|${db()!.token}`).digest('hex').slice(0, 24)}`;
   try {
     const [used] = await run([['INCR', who], ['EXPIRE', who, 86400]]);
     if (used > DAILY_LIMIT) return json({ error: 'too many answers today' }, 429);
+
+    if (report) {
+      await run([['LPUSH', 'reports', JSON.stringify({ day, id: b.id, note: String(b.note).trim().slice(0, 280) })], ['LTRIM', 'reports', 0, 1999]]);
+      return json(await tally(b.id));
+    }
 
     // The first call counts the answer. The second, optional, adds the reasons.
     if (!b.details) await run([['HINCRBY', `op:${b.id}`, b.say, 1]]);

@@ -3,7 +3,7 @@ import { Product, Review, ReviewSentiment } from '../types';
 import { ProductImage } from '../components/ProductImage';
 import { formatINR } from '../utils/currency';
 import { quote } from './ask';
-import { countLabel, getProduct, isPublished, kindLabel, loved, reviewsOf, sourceLabel, theCatch, TOPICS } from './evidence';
+import { countLabel, getProduct, isPublished, loved, reviewsOf, sourceLabel, theCatch, TOPICS } from './evidence';
 
 /* ---------- navigation and shared state ---------- */
 interface SiteState {
@@ -99,7 +99,7 @@ export const DotButtons: React.FC<{
 );
 
 export const reviewMeta = (r: Review): string =>
-  r.publication ? `${r.publication}, in VOX’s words` : `Sample review, ${r.rating} out of 5, ${sourceLabel(r.source)}, ${new Date(r.date).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}`;
+  r.publication ? `${r.publication}, in VOX’s words` : sourceLabel(r.source);
 
 /** A published review, point by point, each with its own verdict. */
 export const Takes: React.FC<{ review: Review; size?: number }> = ({ review, size = 14 }) => (
@@ -123,8 +123,8 @@ export const Reader: React.FC<{
   if (!reviews.length)
     return (
       <div className="reader">
-        <p className="reader-text">No one has reviewed this yet.</p>
-        <span className="muted">VOX won’t score it until they do.</span>
+        <p className="reader-text">VOX hasn’t found a trustworthy review of this yet.</p>
+        <span className="muted">It won’t be scored or recommended until it does.</span>
       </div>
     );
   const i = Math.max(0, reviews.findIndex(r => r.id === selected));
@@ -200,7 +200,6 @@ export const ProductRow: React.FC<{ product: Product }> = ({ product }) => {
       <div className="row-dots">
         <DotButtons reviews={reviews} selected={open} onSelect={id => setOpen(open === id ? null : id)} name={product.name} />
         <span>{countLabel(reviews)}</span>
-        {reviews.length > 0 && <span className={`kind ${isPublished(product.id) ? 'real' : ''}`}>{kindLabel(product.id)}</span>}
       </div>
       <div className="row-short" aria-live="polite">
         {r ? (
@@ -210,8 +209,7 @@ export const ProductRow: React.FC<{ product: Product }> = ({ product }) => {
           </>
         ) : (
           <>
-            <p><strong>Loved:</strong> {loved(product)}</p>
-            <p><strong>The catch:</strong> {theCatch(product)}</p>
+            {reviews.length ? <><p><strong>Loved:</strong> {loved(product)}</p><p><strong>The catch:</strong> {theCatch(product)}</p></> : <p className="muted">VOX won’t score this until it finds a real review.</p>}
           </>
         )}
       </div>
@@ -271,7 +269,7 @@ export const Footer: React.FC<{ onBusiness: () => void }> = ({ onBusiness }) => 
       <Link to="/photo-credits">Photo credits</Link>
       <button type="button" className="linkish" onClick={onBusiness}>Business case</button>
     </div>
-    <p>Student prototype. Published reviews are real, summarised by VOX and linked. Sample reviews were written for this demo, not by real customers.</p>
+    <p>Free, with no ads and no commission. Every review is real, summed up by VOX and linked. A student prototype.</p>
   </footer>
 );
 

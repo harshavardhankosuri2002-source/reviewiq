@@ -5,7 +5,7 @@
 import { Product } from '../types';
 import { SAMPLE_PRODUCTS } from '../data/mockData';
 import { findMentionedProduct, priceOf } from '../utils/search';
-import { CATEGORY_TOPICS, TOPICS, TOPIC_KEYS, Topic, isPublished, positives, rank, reviewsAbout, reviewsOf } from './evidence';
+import { CATEGORY_TOPICS, TOPICS, TOPIC_KEYS, Topic, isPublished, newerThan, positives, priceNote, rank, reviewsAbout, reviewsOf } from './evidence';
 import { WARRANTY } from '../data/warranty';
 
 export { CATEGORIES, TOPIC_KEYS } from './evidence';
@@ -16,13 +16,14 @@ const price = (p: Product) => p.priceMSRP;
 
 function facts(p: Product, only?: Topic[]) {
   const specs = Object.fromEntries(Object.entries(p.specsSummary).filter(([, v]) => v));
-  const base = { name: p.name, price: price(p), released: p.releaseYear, specs };
-  // Sample reviews were invented for the demo, so the model never sees them
+  const newer = newerThan(p);
+  const base = { name: p.name, price: price(p), price_is: priceNote(p), released: p.releaseYear, ...(newer ? { newer_model: `${newer.name}, ${newer.releaseYear}, ${price(newer)}` } : {}), specs };
   if (!isPublished(p.id)) return { ...base, reviews: 'VOX has no real reviews of this yet. Say so, and do not recommend it.' };
   const topics = (only?.length ? only : CATEGORY_TOPICS[p.category]).filter(t => CATEGORY_TOPICS[p.category].includes(t));
   const all = reviewsOf(p.id);
   return {
     ...base,
+    ...(all.length < 3 ? { caution: 'Only a review or two, so say the evidence is thin.' } : {}),
     overall: `${positives(all)} of ${all.length} published reviews are positive`,
     topics: Object.fromEntries(
       topics.map(t => {

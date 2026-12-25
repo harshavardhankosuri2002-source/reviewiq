@@ -99,6 +99,11 @@ body { margin: 0; background: var(--ground); color: var(--ink); font-family: 'IB
 .photo img.whole { position: absolute; inset: 0; padding: 6px; }
 .kind { display: block; font-size: 15px; color: var(--muted); }
 .kind.real { color: var(--green); font-weight: 600; }
+.shops { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 17px; }
+.shops a { font-weight: 600; }
+.newer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin: 40px var(--pad) 0; padding: 20px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.newer p { max-width: 62ch; }
+.opinion.report { border: 0; padding: 0; margin-top: 40px; }
 .price .note { display: block; font-size: 15px; }
 
 /* sections */

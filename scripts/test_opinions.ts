@@ -34,6 +34,9 @@ assert.deepEqual(after, { says: { yes: 0, unsure: 1, no: 0 }, why: { value: 1, c
 assert.equal(JSON.parse(lists.notes[0]).note.length, 280);
 for (const bad of ['nope', {}, { id: '../x', say: 'yes' }, { id: 'iphone-17', say: 'maybe' }, null]) assert.equal((await post(bad)).status, 400);
 assert.equal((await post('x'.repeat(3000))).status, 413);
+assert.equal((await post({ id: 'iphone-17', report: true, note: 'Battery size is wrong' }, '3.3.3.3')).status, 200);
+assert.equal(JSON.parse(lists.reports[0]).id, 'iphone-17');
+assert.equal((await post({ id: 'iphone-17', report: true, note: ' ' }, '3.3.3.3')).status, 400);
 let last = 0;
 for (let i = 0; i < 41; i++) last = (await post({ id: 'pixel-10a', say: 'yes' }, '2.2.2.2')).status;
 assert.equal(last, 429);

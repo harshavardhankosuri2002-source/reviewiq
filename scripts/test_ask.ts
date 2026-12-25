@@ -1,3 +1,4 @@
+import { NEWER } from '../src/data/newer';
 import assert from 'node:assert';
 import { answer, parseBudget, understand } from '../src/site/ask';
 import { CATEGORY_TOPICS, reviewsAbout, reviewsOf, splitOn, topicsOf } from '../src/site/evidence';
@@ -63,6 +64,16 @@ const tests: Record<string, () => void> = {
     assert.equal(new Set(SAMPLE_REVIEWS.map(r => r.id)).size, SAMPLE_REVIEWS.length);
     assert.equal(new Set(SAMPLE_PRODUCTS.map(p => p.id)).size, SAMPLE_PRODUCTS.length);
   },
+  'newer models are real, newer and reviewed': () => {
+    const by = new Map(SAMPLE_PRODUCTS.map(p => [p.id, p]));
+    Object.entries(NEWER).forEach(([a, b]) => {
+      const [x, y] = [by.get(a)!, by.get(b)!];
+      assert(x && y, a);
+      assert(y.category === x.category && y.releaseYear > x.releaseYear && reviewsOf(b).length >= 3, a);
+      assert(!NEWER[b], `${b} has a newer one too`);
+    });
+  },
+  'every review is real': () => assert(SAMPLE_REVIEWS.every(r => r.publication && r.url)),
   'answers about products with real reviews never use unsourced lines': () => {
     SAMPLE_PRODUCTS.filter(p => reviewsOf(p.id).some(r => r.publication)).forEach(p => {
       const line = ask(p.name).a.catch;

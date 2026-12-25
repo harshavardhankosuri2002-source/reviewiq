@@ -80,7 +80,7 @@ console.log('ok    busy or slow models, bad requests and other sites are handled
 
 const all = JSON.stringify(['Smartphones', 'Laptops', 'Wearables', 'Tablets', 'Headphones'].map(category => findProducts({ category }).result));
 assert(!/undefined|null/.test(all));
-assert.match(JSON.stringify(getProducts({ names: ['Samsung Galaxy S23 FE'] }).result), /no real reviews/);
+assert.match(JSON.stringify(getProducts({ names: ['Xiaomi 14 Pro'] }).result), /no real reviews/);
 assert.deepEqual(productsIn('the iPhone 17, not the iPhone 18 Pro'), ['iphone-17', 'iphone-18-pro']);
 const one = (n: string) => getProducts({ names: [n] }).result as any;
 for (const [n, name] of [['Sony XM6', 'WH-1000XM6'], ['Nothing 2a', '2a'], ['Galaxy S24', 'Galaxy S24'], ['AirPods Pro 3', 'AirPods Pro 3'], ['iPhone 17', 'iPhone 17'], ['Galaxy S24 Ultra', 'S24 Ultra']]) assert(one(n).products[0]?.name.includes(name), n);

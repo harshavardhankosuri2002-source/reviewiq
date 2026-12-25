@@ -4,8 +4,9 @@ import { getComparisonStorageKey, getCurrentUser, getSavedProductsStorageKey } f
 import { CommercializationModal } from './components/CommercializationModal';
 import { getProduct } from './site/evidence';
 import { ListDialog } from './site/ListDialog';
+import { Ask } from './site/Chat';
 import { Footer, Header, Site, Tray } from './site/ui';
-import { Ask, Compare, Credits, Home, HowItWorks, NotFound, ProductPage, Products, Saved } from './site/pages';
+import { Compare, Credits, Home, HowItWorks, NotFound, ProductPage, Products, Saved } from './site/pages';
 
 const MAX_PICKS = 3;
 

@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "npm run evidence && tsc && vite build",
     "preview": "vite preview",
-    "test": "esbuild scripts/test_ask.ts --bundle --platform=node --format=cjs --outfile=node_modules/.cache/test_ask.cjs --log-level=error && node node_modules/.cache/test_ask.cjs && esbuild scripts/test_opinions.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/test_opinions.mjs --log-level=error && node node_modules/.cache/test_opinions.mjs"
+    "test": "npm run evidence && esbuild scripts/test_ask.ts --bundle --platform=node --format=cjs --outfile=node_modules/.cache/test_ask.cjs --log-level=error && node node_modules/.cache/test_ask.cjs && esbuild scripts/test_opinions.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/test_opinions.mjs --log-level=error && node node_modules/.cache/test_opinions.mjs && esbuild scripts/test_chat.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/test_chat.mjs --log-level=error && node node_modules/.cache/test_chat.mjs",
+    "evidence": "esbuild src/site/assist.ts --bundle --platform=neutral --format=esm --charset=utf8 --minify-whitespace --minify-syntax --outfile=api/_evidence.js --log-level=error"
   },
   "dependencies": {
     "@fontsource/familjen-grotesk": "^5.3.1",

@@ -5,9 +5,9 @@ import { formatINR } from '../utils/currency';
 import { priceOf, searchScore } from '../utils/search';
 import {
   CATEGORIES, CATEGORY_TOPICS, TOPICS, Topic, categoryLabel, catchPoints, countLabel, getProduct, isPublished, kindLabel, loved, lovedPoints,
-  rank, reviewsAbout, reviewsOf, reviewsOn, score, similarTo, splitOn, theCatch, topicsOf,
+  rank, reviewsAbout, reviewsOf, score, similarTo, splitOn, theCatch, topicsOf,
 } from './evidence';
-import { answer, Criteria, describe, followUps, joinList, understand } from './ask';
+import { joinList } from './ask';
 import { hasProductPhoto } from '../components/ProductImage';
 import { Opinion } from './Opinion';
 import { photoCredit } from '../data/photos';
@@ -562,136 +562,6 @@ export const Saved: React.FC<{ userName: string; isGuest: boolean; onProfile: ()
   );
 };
 
-/* ============================== ASK VOX ============================== */
-const IDEAS = ['Laptop under 1 lakh for a student', 'Phone with a great camera, not Apple', 'Sony XM6 or AirPods Pro 3?', 'Watch for running under 50k'];
-
-export const Ask: React.FC = () => {
-  const { path, go } = useSite();
-  const turns = useMemo(() => new URLSearchParams(path.split('?')[1] || '').getAll('q').filter(Boolean), [path]);
-  const base = useMemo(() => understand(turns), [turns]);
-  const [edit, setEdit] = useState<{ topics?: Topic[]; dropMax?: boolean }>({});
-  const [sel, setSel] = useState<string | null>(null);
-  useEffect(() => { setEdit({}); setSel(null); }, [turns]);
-  usePageTitle(turns[0] || 'Ask VOX');
-
-  const c: Criteria = { ...base, topics: edit.topics ?? base.topics, assumed: edit.topics ? false : base.assumed, max: edit.dropMax ? undefined : base.max };
-  const a = answer(c);
-  const ask = (q: string) => go(askPath([...turns, q]));
-
-  if (!turns.length)
-    return (
-      <section className="ask-start first">
-        <h1 className="h1 huge">What are you shopping for?</h1>
-        <AskBox id="ask-first" label="Describe it in your own words" placeholder="Budget, use, what annoys you" onAsk={ask} />
-        <div className="ideas">
-          {IDEAS.map(x => <button key={x} type="button" className="linkish" onClick={() => ask(x)}>{x}</button>)}
-        </div>
-        <p className="muted">VOX counts what reviewers said and shows you each one. It works by rules, not a language model, so plain questions work best.</p>
-      </section>
-    );
-
-  const heading = (
-    <div className="ask-head">
-      <h1 className="h1">{turns[0]}</h1>
-      {turns.slice(1).map((t, i) => <p key={i} className="turn">{t}</p>)}
-    </div>
-  );
-
-  if (a.tone === 'ask')
-    return (
-      <section className="ask-page first">
-        {heading}
-        <h2 className="h2">Which kind of product?</h2>
-        <div className="chips">{CATEGORIES.map(k => <button key={k} type="button" className="chip" onClick={() => ask(categoryLabel(k))}>{categoryLabel(k)}</button>)}</div>
-        <FollowBar onAsk={ask} ideas={[]} onReset={() => go('/ask')} />
-      </section>
-    );
-
-  const allowed = CATEGORY_TOPICS[c.category!];
-  const flip = (t: Topic) => {
-    setSel(null);
-    const next = c.topics.includes(t) ? c.topics.filter(x => x !== t) : [...c.topics, t];
-    if (next.length) setEdit({ ...edit, topics: next });
-  };
-  const w = a.winner;
-  const pool = a.ranked.flatMap(p => reviewsOn(p.id, c.topics));
-
-  return (
-    <section className="ask-page first">
-      {heading}
-      <div className="chips">
-        <span>{c.assumed ? 'You didn’t say what matters, so I’m judging on' : 'I’m judging on'}</span>
-        {allowed.map(t => <button key={t} type="button" className="chip" aria-pressed={c.topics.includes(t)} onClick={() => flip(t)}>{TOPICS[t].label}</button>)}
-        {c.max && <button type="button" className="chip" aria-pressed="true" aria-label={`Under ${formatINR(String(c.max))}, remove`} onClick={() => { setSel(null); setEdit({ ...edit, dropMax: true }); }}>Under {formatINR(String(c.max))} ×</button>}
-      </div>
-
-      {!w ? (
-        <div className="empty">
-          <p>{a.unreviewed ? `I know of ${a.unreviewed} ${describe(c)}, but I have no real reviews of them yet, so I won’t recommend one.` : `I don’t have any ${describe(c)}.`}</p>
-          {a.unreviewed > 0 && <Link className="btn line" to={`/products?category=${c.category}`}>Browse them</Link>}
-          {c.max && <button type="button" className="btn green" onClick={() => setEdit({ ...edit, dropMax: true })}>Ignore the budget</button>}
-        </div>
-      ) : (
-        <>
-          <div className="verdict">
-            <div className="pick" aria-live="polite">
-              <div className="pick-top">
-                <Photo product={w} />
-                <div>
-                  <span className="lead">{a.tone === 'about' ? 'Here’s the' : a.tone === 'thin' ? 'On thin evidence, the' : a.ranked.length === 1 && a.unreviewed > 0 ? 'The only one here with real reviews: the' : 'I’d pick the'}</span>
-                  <h2>{w.name}</h2>
-                  <span className="price">{formatINR(w.priceMSRP)}</span>
-                </div>
-              </div>
-              <div className="pick-why">
-                <p>{a.why}</p>
-                <p><strong>The catch:</strong> {a.catch}</p>
-              </div>
-              <div className="acts"><Link className="btn green" to={`/product/${w.id}`}>Open product</Link><SaveButton product={w} /><PickButton product={w} /></div>
-            </div>
-            <Reader reviews={pool.length ? pool : reviewsOf(w.id)} selected={sel} onSelect={setSel} showProduct />
-          </div>
-
-          <h2 className="h2">What I counted</h2>
-          <div className="scroll">
-            <table className="count">
-              <thead><tr><th scope="col">{a.ranked.length > 1 ? 'Best match first' : 'Product'}</th>{c.topics.map(t => <th scope="col" key={t}>{TOPICS[t].label}</th>)}</tr></thead>
-              <tbody>
-                {a.ranked.map(p => (
-                  <tr key={p.id}>
-                    <th scope="row"><Link to={`/product/${p.id}`}>{p.name}</Link><span className="price">{formatINR(p.priceMSRP)}</span></th>
-                    {c.topics.map(t => {
-                      const rs = reviewsAbout(p.id, t);
-                      return <td key={t}>{rs.length ? <DotButtons reviews={rs} selected={sel ?? pool[0]?.id} onSelect={setSel} name={`${p.name}, ${TOPICS[t].label}`} /> : <span className="muted">No reviews</span>}</td>;
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="cant">
-            <h2 className="h2">What I can’t tell you</h2>
-            <div>{a.gaps.map(g => <p key={g}>{g}</p>)}</div>
-          </div>
-          <Opinion kind="ask" id="ask-vox" about={`${turns.join(' / ')} > ${w.id}`} />
-        </>
-      )}
-      <FollowBar onAsk={ask} ideas={w ? followUps(c, a) : []} onReset={() => go('/ask')} />
-    </section>
-  );
-};
-
-const FollowBar: React.FC<{ onAsk: (q: string) => void; ideas: string[]; onReset: () => void }> = ({ onAsk, ideas, onReset }) => (
-  <div className="follow">
-    <div className="ideas">
-      {ideas.map(x => <button key={x} type="button" className="linkish" onClick={() => onAsk(x)}>{x}</button>)}
-      <button type="button" className="linkish quiet" onClick={onReset}>New question</button>
-    </div>
-    <AskBox id="ask-more" label="Ask a follow-up" hideLabel placeholder="Ask a follow-up" onAsk={onAsk} />
-  </div>
-);
-
 /* ============================== HOW IT WORKS ============================== */
 /** Five invented ratings for the fake-review demo. They belong to no product. */
 const FOOL = ([[4, 'positive'], [2, 'negative'], [4, 'positive'], [3, 'mixed'], [4, 'positive']] as const).map(([rating, sentiment], i) => ({ id: `fool-${i}`, rating, sentiment }));
@@ -743,7 +613,7 @@ export const HowItWorks: React.FC<{ onBusiness: () => void }> = ({ onBusiness })
           <p><strong>Published reviews are real.</strong> {PUBLISHED} reviews from {PUBLICATIONS} publications cover the newest and most popular products. VOX sums up each point in its own words and links to the original. Whether a point is good, mixed or bad was judged by hand, from each review’s verdict and its lists of pros and cons, so open the link before you rely on one.</p>
           <p><strong>Sample reviews are not.</strong> The other {samples.length} were written for this student project. No real customer said them. {negatives ? `Only ${negatives} ${negatives === 1 ? 'is' : 'are'}` : 'None are'} negative, which is kinder than real shoppers would be. Ask VOX never recommends a product on these alone.</p>
           <p>Prices change often. Newer products show the launch price or the date it was seen. Older ones were typed in by hand, so check the maker’s site before you buy.</p>
-          <p>VOX works by fixed rules in your browser. A commercial version would collect real reviews with permission and use a language model to read them.</p>
+          <p>Fixed rules do the counting and the ranking. In Ask VOX, Google’s Gemini holds the conversation. It can only look products up in this site’s published reviews, but it can still word something badly, so check the reviews under its reply. A commercial version would also collect customer reviews, with permission.</p>
         </div>
         <button type="button" className="btn line" onClick={onBusiness}>See the business case</button>
       </section>

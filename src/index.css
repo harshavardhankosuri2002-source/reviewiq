@@ -389,3 +389,43 @@ body { margin: 0; background: var(--ground); color: var(--ink); font-family: 'IB
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* conversation */
+.small { font-size: 14px; line-height: 1.45; }
+.chat { display: flex; flex-direction: column; min-height: calc(100vh - 90px); padding: 24px var(--pad) 0; }
+.thread { display: flex; flex-direction: column; gap: 32px; width: 100%; max-width: 860px; margin: 0 auto; padding-bottom: 40px; }
+.thread-end { scroll-margin-bottom: 170px; }
+.says-you { align-self: flex-end; max-width: 80%; padding: 12px 18px; border-radius: 6px; background: var(--ink); color: #fff; font-size: 18px; overflow-wrap: anywhere; }
+.says-vox { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 14px; }
+.says-vox > div { min-width: 0; display: flex; flex-direction: column; gap: 14px; font-size: 19px; line-height: 1.5; overflow-wrap: anywhere; }
+.says-vox > div > p { max-width: 62ch; }
+.says-vox > div > ul:not(.cards) { display: grid; gap: 8px; max-width: 62ch; padding-left: 20px; list-style: disc; }
+.says-vox .small { font-size: 14px; }
+.thinking { align-self: center; color: var(--muted); }
+.thinking i { display: inline-block; width: 5px; height: 5px; margin-left: 5px; border-radius: 50%; background: var(--green); animation: beat 1.2s infinite; }
+.thinking i:nth-child(2) { animation-delay: .2s; }
+.thinking i:nth-child(3) { animation-delay: .4s; }
+@keyframes beat { 0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .thinking i { animation: none; } }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.site .cards a { display: flex; align-items: center; gap: 14px; height: 100%; padding: 12px; border-radius: 6px; background: var(--paper); color: var(--ink); text-decoration: none; }
+.site .cards a:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+.cards .photo { width: 76px; height: 76px; padding: 4px; }
+.card-text { display: flex; flex-direction: column; gap: 5px; min-width: 0; font-size: 17px; line-height: 1.25; }
+.card-text .price { font-size: 16px; }
+.card-text .minidots { flex-wrap: wrap; }
+.proof summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--green); font-size: 17px; font-weight: 600; cursor: pointer; }
+.proof summary::after { content: '+'; margin-left: 8px; font-size: 22px; }
+.proof[open] summary::after { content: '−'; }
+.proof .reader { margin-top: 16px; min-height: 260px; }
+.thread .opinion { margin: 0 0 0 48px; }
+.chat .follow { margin-top: auto; }
+.chat .follow > * { max-width: 860px; margin-left: auto; margin-right: auto; }
+.chat-note { width: 100%; max-width: 860px; margin: 0 auto; padding-bottom: 28px; }
+.proof { min-width: 0; max-width: 100%; }
+@media (max-width: 700px) {
+  .says-you { max-width: 90%; }
+  .says-vox { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .says-vox > div { font-size: 18px; }
+  .thread .opinion { margin-left: 0; }
+}

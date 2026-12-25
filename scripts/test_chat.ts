@@ -57,6 +57,11 @@ r = await chat([{ say: 'Under ₹30,000 is a good budget. For what use?' }], 'ph
 assert.equal(r.status, 200);
 console.log('ok    products never looked up and invented prices are not shown');
 
+r = await chat([{ call: ['get_products', { names: ['iPhone 17'] }] }, { say: 'It was ₹89,100 in December 2025.' }, { say: 'It was ₹89,100 on 25 December 2026.' }], 'price of iphone 17?');
+assert.equal(r.reply, 'It was ₹89,100 on 25 December 2026.');
+assert.match(seen[0].body.systemInstruction.parts[0].text, /Today is \d/);
+console.log('ok    a wrong date is held back');
+
 r = await chat([{ call: ['warranty_help', { brand: 'Apple' }] }, { say: 'Use the button below.' }], 'check my warranty');
 assert.deepEqual(r.links, [{ label: 'Check Apple warranty', url: WARRANTY.Apple.url }]);
 assert.equal(warrantyHelp({ brand: 'Acer' }).links, undefined);

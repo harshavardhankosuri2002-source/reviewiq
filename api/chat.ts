@@ -84,7 +84,7 @@ async function gemini(contents: any[], signal: AbortSignal): Promise<any> {
       signal: AbortSignal.any([signal, AbortSignal.timeout(perTry())]),
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key()! },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM }] },
+        systemInstruction: { parts: [{ text: `${SYSTEM}\n\nToday is ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })}. When you give a date from a lookup, copy its day, month and year exactly.` }] },
         contents,
         tools: TOOLS,
         generationConfig: { maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: 'low' } },
@@ -121,6 +121,8 @@ async function overLimit(request: Request): Promise<boolean> {
 }
 
 const rupees = (s: string) => (s.match(/(?:₹|rs\.?|inr)\s*\d[\d,]*/gi) || []).map(x => x.replace(/\D/g, ''));
+/** "25 Dec 2026" and "December 2026" both become "dec 2026". */
+const dates = (s: string) => (s.match(/\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,? 20\d\d\b/gi) || []).map(x => `${x.slice(0, 3).toLowerCase()} ${x.slice(-4)}`);
 const tidy = (s: string) => s.replace(/\*\*|__|^#+\s*/gm, '').replace(/^\s*[*•]\s+/gm, '- ').replace(/\n{3,}/g, '\n\n').trim();
 
 export async function GET() {
@@ -185,17 +187,19 @@ export async function POST(request: Request) {
         if (++corrections > 2) break;
         continue;
       }
-      // Two things a model gets wrong with confidence: a product it never looked up, and a price nobody gave it
+      // Three things a model gets wrong with confidence: a product it never looked up, a price nobody gave it, and a date
       const named: string[] = productsIn(reply);
       const unseen = named.filter(id => !looked.has(id));
       const known = new Set(rupees(`${facts}\n${talk}`));
       const typed = talk.replace(/,/g, '') + facts.replace(/,/g, '');
       const invented = rupees(reply).filter(n => !known.has(n) && !typed.includes(n) && !(Number(n) % 1000 === 0 && new RegExp(`\\b${Number(n) / 1000}\\s*k\\b`, 'i').test(talk)) && !(Number(n) % 100000 === 0 && /lakh|lac/i.test(talk)));
-      if (unseen.length || invented.length) {
-        why = unseen.length ? 'unseen product' : 'unknown price';
-        console.error('held back', why, unseen, invented);
+      const real = new Set(dates(`${facts}\n${talk}`));
+      const misdated = dates(reply).filter(d => !real.has(d));
+      if (unseen.length || invented.length || misdated.length) {
+        why = unseen.length ? 'unseen product' : invented.length ? 'unknown price' : 'wrong date';
+        console.error('held back', why, unseen, invented, misdated);
         if (++corrections > 2) break;
-        contents.push(turn.content, { role: 'user', parts: [{ text: `This was not shown to the shopper, because ${unseen.length ? `you did not look up ${unseen.join(', ')} in this turn. Look it up or leave it out` : `no function returned ₹${invented.join(', ₹')}. Leave that amount out`}. Write the reply again, in the shopper's language, without mentioning this note.` }] });
+        contents.push(turn.content, { role: 'user', parts: [{ text: `This was not shown to the shopper, because ${unseen.length ? `you did not look up ${unseen.join(', ')} in this turn. Look it up or leave it out` : invented.length ? `no function returned ₹${invented.join(', ₹')}. Leave that amount out` : `no function returned the date ${misdated.join(', ')}. Copy the date from the lookup or leave it out`}. Write the reply again, in the shopper's language, without mentioning this note.` }] });
         continue;
       }
       return json({ reply, products: named.filter(id => looked.has(id)).slice(0, 4), topics, links: [...links.values()].slice(0, 3) });

@@ -117,6 +117,10 @@ export interface Product {
   priceMSRP: string;
   /** Where and when the price comes from, if known. */
   priceNote?: string;
+  /** On Flipkart, when last checked. Missing means nobody has checked. */
+  stock?: 'in' | 'out' | 'unlisted';
+  /** Specs from the first prototype, never checked against the maker. */
+  handTyped?: boolean;
   imageUrl: string;
   imageVerified?: boolean;
   colorVariant?: string;

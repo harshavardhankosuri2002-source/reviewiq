@@ -1,3 +1,4 @@
+import { CHECKED, IN_STOCK, NOT_LISTED, SOLD_OUT } from './prices';
 import { PUBLISHED_PRODUCTS, PUBLISHED_REVIEWS } from './published';
 import { Product, Review, QAItem } from '../types';
 import { EXTENDED_PRODUCTS, EXTENDED_REVIEWS } from './extendedProducts';
@@ -3876,8 +3877,13 @@ export const SAMPLE_PRODUCTS: Product[] = [...PUBLISHED_PRODUCTS, ...CORE_PRODUC
   const own = SAMPLE_REVIEWS.filter(r => r.productId === p.id);
   const rated = own.filter(r => r.rating);
   const dates = own.map(r => r.date).filter(Boolean).sort();
+  const live = IN_STOCK[p.id];
   return {
     ...p,
+    handTyped: !p.priceNote,
+    ...(live ? { priceMSRP: live[0], priceNote: `New on Flipkart, ${CHECKED}, ${live[1]}`, stock: 'in' as const }
+      : SOLD_OUT.includes(p.id) ? { priceNote: `Rough guide. Out of stock on Flipkart, ${CHECKED}`, stock: 'out' as const }
+      : NOT_LISTED.includes(p.id) ? { priceNote: `Rough guide. Not on Flipkart, ${CHECKED}`, stock: 'unlisted' as const } : {}),
     sampleReviewCount: own.length,
     sampleRating: rated.length
       ? Number((rated.reduce((sum, r) => sum + r.rating, 0) / rated.length).toFixed(1))

@@ -3,7 +3,7 @@ import { Product, Review, ReviewSentiment } from '../types';
 import { ProductImage } from '../components/ProductImage';
 import { formatINR } from '../utils/currency';
 import { quote } from './ask';
-import { countLabel, getProduct, isPublished, loved, reviewsOf, sourceLabel, theCatch, TOPICS } from './evidence';
+import { countLabel, getProduct, gone, isPublished, loved, reviewsOf, sourceLabel, theCatch, TOPICS } from './evidence';
 
 /* ---------- navigation and shared state ---------- */
 interface SiteState {
@@ -195,7 +195,7 @@ export const ProductRow: React.FC<{ product: Product }> = ({ product }) => {
       <Link to={`/product/${product.id}`} tabIndex={-1} aria-hidden="true"><Photo product={product} /></Link>
       <div className="row-name">
         <h3><Link to={`/product/${product.id}`}>{product.name}</Link></h3>
-        <span className="price">{formatINR(product.priceMSRP)}</span>
+        <span className="price">{formatINR(product.priceMSRP)}{gone(product) && <span className="muted note">{gone(product)}</span>}</span>
       </div>
       <div className="row-dots">
         <DotButtons reviews={reviews} selected={open} onSelect={id => setOpen(open === id ? null : id)} name={product.name} />
@@ -258,7 +258,7 @@ export const Header: React.FC = () => {
   );
 };
 
-export const Footer: React.FC<{ onBusiness: () => void }> = ({ onBusiness }) => (
+export const Footer: React.FC = () => (
   <footer className="foot">
     <div className="foot-brand">
       <Mark size={30} />
@@ -267,7 +267,6 @@ export const Footer: React.FC<{ onBusiness: () => void }> = ({ onBusiness }) => 
     <div className="foot-links">
       <Link to="/how-it-works">How VOX counts</Link>
       <Link to="/photo-credits">Photo credits</Link>
-      <button type="button" className="linkish" onClick={onBusiness}>Business case</button>
     </div>
     <p>Free, with no ads and no commission. Every review is real, summed up by VOX and linked. A student prototype.</p>
   </footer>

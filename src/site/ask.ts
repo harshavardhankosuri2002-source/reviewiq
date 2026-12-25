@@ -1,7 +1,7 @@
 import { Product, Review } from '../types';
 import { SAMPLE_PRODUCTS } from '../data/mockData';
 import { findMentionedProduct, priceOf, searchScore } from '../utils/search';
-import { CATEGORY_TOPICS, TOPICS, TOPIC_KEYS, Topic, categoryLabel, positives, rank, reviewsAbout, reviewsOf, reviewsOn, isPublished, theCatch } from './evidence';
+import { buyableFirst, CATEGORY_TOPICS, TOPICS, TOPIC_KEYS, Topic, categoryLabel, positives, rank, reviewsAbout, reviewsOf, reviewsOn, isPublished, theCatch } from './evidence';
 
 export interface Criteria {
   category?: string;
@@ -184,7 +184,7 @@ export function answer(c: Criteria): Answer {
   // Nobody should spend money on reviews written for a demo. Those products answer only when asked for by name.
   const fit = c.productIds.length ? pool : pool.filter(p => isPublished(p.id));
   const unreviewed = pool.length - fit.length;
-  const all = rank(fit, c.topics);
+  const all = c.productIds.length ? rank(fit, c.topics) : buyableFirst(rank(fit, c.topics));
   const ranked = all.slice(0, 5);
   const winner = ranked[0];
   if (!winner) return { ranked, relevant: [], why: '', catch: '', tone: 'none', gaps: [], unreviewed };

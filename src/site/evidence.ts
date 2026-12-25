@@ -158,6 +158,11 @@ export const theCatch = (p: Product): string => catchPoints(p)[0] || (isPublishe
 /** The successor, when VOX has it too. */
 export const newerThan = (p: Product): Product | undefined => getProduct(NEWER[p.id]);
 
+/** Hard to buy new, as far as VOX knows. */
+export const gone = (p: Product): string => (p.stock === 'out' ? 'Out of stock on Flipkart' : p.stock === 'unlisted' ? 'Not on Flipkart' : '');
+/** Things people can buy come first. The order is otherwise kept. */
+export const buyableFirst = (list: Product[]): Product[] => [...list.filter(p => !gone(p)), ...list.filter(gone)];
+
 /** Launch and dated prices are checked. The rest were typed in by hand, so they are called guides. */
 export const priceNote = (p: Product): string => p.priceNote || 'Rough guide, not a live price';
 const shopName = (p: Product) => encodeURIComponent(p.name.replace(/[()"]/g, ' ').replace(/\s+/g, ' ').trim());
@@ -169,6 +174,6 @@ export const shops = (p: Product) => [
 
 /** Products to weigh this one against: same category, closest in price. */
 export const similarTo = (p: Product, n = 3): Product[] =>
-  SAMPLE_PRODUCTS.filter(x => x.category === p.category && x.id !== p.id)
+  SAMPLE_PRODUCTS.filter(x => x.category === p.category && x.id !== p.id && !gone(x))
     .sort((a, b) => Math.abs(priceOf(a) - priceOf(p)) - Math.abs(priceOf(b) - priceOf(p)))
     .slice(0, n);

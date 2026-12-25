@@ -1,8 +1,6 @@
 @tailwind base;
-@tailwind components;
-@tailwind utilities;
 
-/* Tailwind is used by the business-case window. Everything else is below. */
+/* Tailwind supplies only the browser reset. */
 :root {
   --ground: #F3F6F4;
   --paper: #FFFFFF;

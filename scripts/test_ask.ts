@@ -1,3 +1,4 @@
+import { IN_STOCK, NOT_LISTED, SOLD_OUT } from '../src/data/prices';
 import { NEWER } from '../src/data/newer';
 import assert from 'node:assert';
 import { answer, parseBudget, understand } from '../src/site/ask';
@@ -72,6 +73,10 @@ const tests: Record<string, () => void> = {
       assert(y.category === x.category && y.releaseYear > x.releaseYear && reviewsOf(b).length >= 3, a);
       assert(!NEWER[b], `${b} has a newer one too`);
     });
+  },
+  'every phone price was checked, once': () => {
+    const phones = SAMPLE_PRODUCTS.filter(p => p.category === 'Smartphones').map(p => p.id).sort();
+    assert.deepEqual([...Object.keys(IN_STOCK), ...SOLD_OUT, ...NOT_LISTED].sort(), phones);
   },
   'every review is real': () => assert(SAMPLE_REVIEWS.every(r => r.publication && r.url)),
   'answers about products with real reviews never use unsourced lines': () => {

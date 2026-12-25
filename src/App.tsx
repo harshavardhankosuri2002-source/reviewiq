@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { UserProfile } from './types';
 import { getComparisonStorageKey, getCurrentUser, getSavedProductsStorageKey } from './utils/auth';
-import { CommercializationModal } from './components/CommercializationModal';
 import { getProduct } from './site/evidence';
 import { ListDialog } from './site/ListDialog';
 import { Ask } from './site/Chat';
@@ -57,7 +56,7 @@ export const App: React.FC = () => {
     if (linked && window.location.pathname === '/compare') return linked.split(',').filter(id => getProduct(id)).slice(0, MAX_PICKS);
     return readPicks(getComparisonStorageKey(user.id));
   });
-  const [modal, setModal] = useState<'profile' | 'business' | null>(null);
+  const [modal, setModal] = useState<'profile' | null>(null);
 
   const go = useCallback((to: string) => {
     if (to === here()) return;
@@ -111,7 +110,6 @@ export const App: React.FC = () => {
   );
 
   const product = page.startsWith('/product/') ? getProduct(page.split('/')[2]) : undefined;
-  const business = () => setModal('business');
 
   return (
     <Site.Provider value={site}>
@@ -125,11 +123,11 @@ export const App: React.FC = () => {
             : page === '/compare' ? <Compare />
             : page === '/saved' ? <Saved userName={user.name} isGuest={user.isGuest} onProfile={() => setModal('profile')} />
             : page === '/ask' ? <Ask />
-            : page === '/how-it-works' ? <HowItWorks onBusiness={business} />
+            : page === '/how-it-works' ? <HowItWorks />
             : page === '/photo-credits' ? <Credits />
             : <NotFound />}
         </main>
-        <Footer onBusiness={business} />
+        <Footer />
         <Tray />
       </div>
 
@@ -143,7 +141,6 @@ export const App: React.FC = () => {
           setUser(u);
         }}
       />
-      <CommercializationModal isOpen={modal === 'business'} onClose={() => setModal(null)} />
     </Site.Provider>
   );
 };

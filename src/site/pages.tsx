@@ -5,18 +5,19 @@ import { formatINR } from '../utils/currency';
 import { priceOf, searchScore } from '../utils/search';
 import {
   CATEGORIES, CATEGORY_TOPICS, TOPICS, Topic, categoryLabel, catchPoints, countLabel, getProduct, isPublished, loved, lovedPoints,
-  newerThan, priceNote, rank, reviewsAbout, reviewsOf, score, shops, similarTo, splitOn, theCatch, topicsOf,
+  buyableFirst, gone, newerThan, priceNote, rank, reviewsAbout, reviewsOf, score, shops, similarTo, splitOn, theCatch, topicsOf,
 } from './evidence';
 import { joinList } from './ask';
 import { hasProductPhoto } from '../components/ProductImage';
+import { CHECKED } from '../data/prices';
 import { Opinion, ReportMistake } from './Opinion';
 import { photoCredit } from '../data/photos';
 import { AskBox, Dot, DotButtons, Legend, Link, Photo, PickButton, ProductRow, Reader, SaveButton, SourceLink, Takes, reviewMeta, usePageTitle, useSite } from './ui';
 
 const PAGE = 12;
-/** Real reviews first, then products with a photo, then the most reviewed. */
+/** What people can still buy, then real reviews, then products with a photo, then the most reviewed. */
 const byEvidence = (a: Product, b: Product) =>
-  Number(isPublished(b.id)) - Number(isPublished(a.id)) || Number(hasProductPhoto(b.id)) - Number(hasProductPhoto(a.id)) || reviewsOf(b.id).length - reviewsOf(a.id).length || score(reviewsOf(b.id)) - score(reviewsOf(a.id));
+  Number(Boolean(gone(a))) - Number(Boolean(gone(b))) || Number(isPublished(b.id)) - Number(isPublished(a.id)) || Number(hasProductPhoto(b.id)) - Number(hasProductPhoto(a.id)) || reviewsOf(b.id).length - reviewsOf(a.id).length || score(reviewsOf(b.id)) - score(reviewsOf(a.id));
 const askPath = (turns: string[]) => `/ask?${turns.map(t => `q=${encodeURIComponent(t)}`).join('&')}`;
 
 const PUBLISHED = SAMPLE_REVIEWS.length;
@@ -173,7 +174,7 @@ export const Products: React.FC = () => {
     if (sort === 'price-up') out.sort((a, b) => priceOf(a) - priceOf(b));
     else if (sort === 'price-down') out.sort((a, b) => priceOf(b) - priceOf(a));
     else if (sort === 'new') out.sort((a, b) => b.releaseYear - a.releaseYear || byEvidence(a, b));
-    else if (sort === 'fit' && persona) out = rank(out, PERSONA_TOPICS[persona.id] || []);
+    else if (sort === 'fit' && persona) out = buyableFirst(rank(out, PERSONA_TOPICS[persona.id] || []));
     else out.sort((a, b) => (q ? searchScore(b, q) - searchScore(a, q) : 0) || byEvidence(a, b));
     return out;
   }, [cat, brand, max, persona, q, sort, real]);
@@ -349,7 +350,7 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
 
       <section className="sect">
         <h2 className="h2">Specs</h2>
-        {!p.priceNote && <p className="muted pad">Typed in by hand, so check anything you rely on with the maker.</p>}
+        {p.handTyped && <p className="muted pad">Typed in by hand, so check anything you rely on with the maker.</p>}
         <dl className="specs">
           {Object.entries(p.specsSummary).filter(([, v]) => v).map(([k, v]) => (
             <div key={k}><dt>{specName(k)}</dt><dd>{v}</dd></div>
@@ -572,7 +573,7 @@ export const Saved: React.FC<{ userName: string; isGuest: boolean; onProfile: ()
 /** Five invented ratings for the fake-review demo. They belong to no product. */
 const FOOL = ([[4, 'positive'], [2, 'negative'], [4, 'positive'], [3, 'mixed'], [4, 'positive']] as const).map(([rating, sentiment], i) => ({ id: `fool-${i}`, rating, sentiment }));
 
-export const HowItWorks: React.FC<{ onBusiness: () => void }> = ({ onBusiness }) => {
+export const HowItWorks: React.FC = () => {
   usePageTitle('How VOX counts');
   const real = FOOL;
   const [fakes, setFakes] = useState(0);
@@ -616,7 +617,7 @@ export const HowItWorks: React.FC<{ onBusiness: () => void }> = ({ onBusiness })
         <div className="prose">
           <p><strong>Every review is real.</strong> {PUBLISHED} reviews from {PUBLICATIONS} publications. VOX sums up each point in its own words and links to the original. Whether a point is good, mixed or bad was judged by hand, so open the link before you rely on one. {SAMPLE_PRODUCTS.filter(p => !isPublished(p.id)).length} products have no real review yet, and VOX says so instead of guessing.</p>
           <p><strong>Nobody pays VOX.</strong> There are no ads, no paid placements, no commission on the shop links and nothing to unlock. If that ever changes, this page will say so first.</p>
-          <p><strong>Prices are not live.</strong> Newer products show the launch price or the date it was seen. Older ones are rough guides typed in by hand. Use the shop links on each product for today’s price.</p>
+          <p><strong>Prices are not live.</strong> Phone prices were looked up on Flipkart on {CHECKED}, for the cheapest new version in stock. Phones it no longer sells are marked and listed last. Other products show a launch price, or a rough guide typed in by hand. Use the shop links on each product for today’s price.</p>
           <p><strong>The assistant can be wrong.</strong> Fixed rules do the counting and the ranking. In Ask VOX, Google’s Gemini holds the conversation. It can only look products up in these reviews, but it can still word something badly, so check the reviews under its reply.</p>
         </div>
         <h2 className="h2">Corrections</h2>
@@ -624,7 +625,6 @@ export const HowItWorks: React.FC<{ onBusiness: () => void }> = ({ onBusiness })
           <p>25 December 2026: checked about 340 older reviews against the original pages. Removed 4 with dead links, reworded 12 that were unfair or incomplete, and took down the last invented reviews from the first version of this prototype.</p>
           <p>Seen something wrong? Every product page has a “Report a mistake” link.</p>
         </div>
-        <button type="button" className="btn line" onClick={onBusiness}>See the business case</button>
       </section>
     </>
   );

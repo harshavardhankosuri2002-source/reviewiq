@@ -5,7 +5,8 @@
 import { Product } from '../types';
 import { SAMPLE_PRODUCTS } from '../data/mockData';
 import { findMentionedProduct, priceOf } from '../utils/search';
-import { CATEGORY_TOPICS, TOPICS, TOPIC_KEYS, Topic, isPublished, newerThan, positives, priceNote, rank, reviewsAbout, reviewsOf } from './evidence';
+import { CATEGORY_TOPICS, TOPICS, TOPIC_KEYS, Topic, buyableFirst, gone, isPublished, newerThan, positives, priceNote, rank, reviewsAbout, reviewsOf } from './evidence';
+import { CHECKED } from '../data/prices';
 import { WARRANTY } from '../data/warranty';
 
 export { CATEGORIES, TOPIC_KEYS } from './evidence';
@@ -17,7 +18,7 @@ const price = (p: Product) => p.priceMSRP;
 function facts(p: Product, only?: Topic[]) {
   const specs = Object.fromEntries(Object.entries(p.specsSummary).filter(([, v]) => v));
   const newer = newerThan(p);
-  const base = { name: p.name, price: price(p), price_is: priceNote(p), released: p.releaseYear, ...(newer ? { newer_model_to_mention: `${newer.name}, ${newer.releaseYear}, ${price(newer)}` } : {}), specs };
+  const base = { name: p.name, price: price(p), price_is: priceNote(p), ...(gone(p) ? { availability: `${gone(p)} when checked on ${CHECKED}. Another shop may have it.` } : {}), released: p.releaseYear, ...(newer ? { newer_model_to_mention: `${newer.name}, ${newer.releaseYear}, ${price(newer)}` } : {}), specs };
   if (!isPublished(p.id)) return { ...base, reviews: 'VOX has no real reviews of this yet. Say so, and do not recommend it.' };
   const topics = (only?.length ? only : CATEGORY_TOPICS[p.category]).filter(t => CATEGORY_TOPICS[p.category].includes(t));
   const all = reviewsOf(p.id);
@@ -48,7 +49,7 @@ export function findProducts(a: Record<string, unknown>): Lookup {
       (!a.gaming || p.category !== 'Laptops' || /\b(rtx|gtx|radeon rx)\b/i.test(Object.values(p.specsSummary).join(' ')))
   );
   const real = pool.filter(p => isPublished(p.id));
-  const top = rank(real, topics).slice(0, 4);
+  const top = buyableFirst(rank(real, topics)).slice(0, 4);
   // When the budget is the problem, know how far off it is
   const nearest = top.length ? [] : SAMPLE_PRODUCTS.filter(p => p.category === a.category && isPublished(p.id) && (!brands.length || has(brands, p)) && !has(not, p) && priceOf(p) > max)
     .sort((x, y) => priceOf(x) - priceOf(y)).slice(0, 1);

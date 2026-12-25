@@ -83,12 +83,6 @@ Accessible via *"How is this calculated?"* on the recommendation card:
 3. **Interactive "Review Manipulation" Stress-Test Tool** (`src/components/TrustAndQualityCard.tsx`):
    - Lets users inject synthetic 5-star promotional bot surges or competitor 1-star review bombs.
    - Shows real-time anomaly detection, confidence penalties, and score defense.
-4. **MBA Commercialization & Unit Economics Pitch Deck Modal** (`src/components/CommercializationModal.tsx`):
-   - 4 structured interactive pitch tabs:
-     - **Market Opportunity & Problem**: $8.2B TAM, 82% consumer distrust in 5-star averages.
-     - **3 Monetization Streams**: B2C Affiliate Commissions (2.8%), B2B Retailer PDP API Licensing ($15k/mo/retailer), Brand Intelligence SaaS ($299–$1,299/mo).
-     - **Unit Economics**: Blended CAC $4.20, LTV $26.80, 6.4x LTV:CAC ratio, 86% Gross Margin.
-     - **3-Year Financial Projections**: Year 1 ($420K), Year 2 ($2.4M), Year 3 ($7.8M ARR) with cash-flow positive inflection at Month 14.
 
 ### 5. Product Intelligence & Personalized Decision Engine (`src/pages/ProductAnalysisPage.tsx`)
 - **Product Overview** (`src/components/ProductOverview.tsx`): 5 key hardware spec cards with full text wrapping and zero ellipsis truncation.
@@ -140,4 +134,4 @@ npm run build
 ## 5. Academic Demonstration Notice
 
 > [!IMPORTANT]
-> **Simulated Academic Dataset**: This application is an MBA academic demonstration prototype. All customer reviews, ratings, user handles, dates, and AI summaries are simulated to demonstrate the UI/UX and algorithmic transparency of review intelligence systems. No real-world customer endorsement or warranty is implied.
+> **Student prototype.** Every review is real, from a named publication, summed up in VOX’s own words and linked. Prices are not live. VOX has no ads, no commission and no paid placements.

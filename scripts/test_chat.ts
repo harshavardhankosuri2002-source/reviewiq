@@ -5,7 +5,7 @@ import { productsIn, findProducts, getProducts, warrantyHelp } from '../src/site
 import { WARRANTY } from '../src/data/warranty';
 
 /** Runs the assistant against a stand-in for Gemini that replays a script. */
-type Step = { status?: number; call?: [string, object]; say?: string };
+type Step = { hang?: boolean; status?: number; call?: [string, object]; say?: string };
 let script: Step[] = [];
 const seen: any[] = [];
 const server = createServer((req, res) => {
@@ -13,6 +13,7 @@ const server = createServer((req, res) => {
   req.on('data', d => (body += d)).on('end', () => {
     seen.push({ url: req.url, key: req.headers['x-goog-api-key'], body: JSON.parse(body) });
     const s = script.shift()!;
+    if (s.hang) return void setTimeout(() => res.end('{}'), 700);
     res.statusCode = s.status || 200;
     const parts = s.call ? [{ functionCall: { id: 'c1', name: s.call[0], args: s.call[1] }, thoughtSignature: 'sig' }] : [{ text: s.say }];
     res.end(JSON.stringify(s.status ? { error: {} } : { candidates: [{ content: { role: 'model', parts } }] }));
@@ -30,7 +31,7 @@ delete process.env.KV_REST_API_URL;
 
 assert.equal((await post({ messages: [{ role: 'user', text: 'hi' }] })).status, 503);
 await new Promise<void>(r => server.listen(0, r));
-Object.assign(process.env, { GEMINI_API_KEY: 'test-key', GEMINI_BASE_URL: `http://localhost:${(server.address() as any).port}` });
+Object.assign(process.env, { GEMINI_API_KEY: 'test-key', GEMINI_TIMEOUT: '300', GEMINI_BASE_URL: `http://localhost:${(server.address() as any).port}` });
 assert.deepEqual(await (await GET()).json(), { ready: true });
 
 let r = await chat([{ say: 'Hi, how are you? What can I help you find today?' }], 'hi');
@@ -63,13 +64,15 @@ console.log('ok    warranty questions lead to the maker');
 
 r = await chat([{ status: 429 }, { say: 'Hello!' }], 'hi');
 assert.equal(r.reply, 'Hello!');
-assert(seen[1].url.includes('flash-lite'));
-assert.equal((await chat([{ status: 429 }, { status: 429 }], 'hi')).status, 429);
+assert.notEqual(seen[0].url, seen[1].url);
+r = await chat([{ hang: true }, { say: 'Hello!' }], 'hi');
+assert.equal(r.reply, 'Hello!');
+assert.equal((await chat([{ status: 429 }, { status: 429 }, { status: 429 }], 'hi')).status, 429);
 assert.equal((await chat([{ status: 400 }], 'hi')).status, 502);
 for (const bad of ['nope', {}, { messages: [] }, { messages: [{ role: 'system', text: 'x' }] }, { messages: [{ role: 'vox', text: 'x' }] }]) assert.equal((await post(bad)).status, 400);
 assert.equal((await post('x'.repeat(31000))).status, 413);
 assert.equal((await post({ messages: [{ role: 'user', text: 'hi' }] }, { origin: 'https://elsewhere.test' })).status, 403);
-console.log('ok    busy models, bad requests and other sites are handled');
+console.log('ok    busy or slow models, bad requests and other sites are handled');
 
 const all = JSON.stringify(['Smartphones', 'Laptops', 'Wearables', 'Tablets', 'Headphones'].map(category => findProducts({ category }).result));
 assert(!/undefined|null/.test(all));

@@ -16,7 +16,9 @@ const PER_DAY = 1500;
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 const key = () => process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
-const MODELS = () => [...new Set([process.env.GEMINI_MODEL || 'gemini-3.8-flash', 'gemini-3.5-flash-lite'])];
+/** The big Flash model is often overloaded on the free plan, so the light one goes first and two others stand by. */
+const MODELS = () => [...new Set([process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'])];
+const PER_TRY = Number(process.env.GEMINI_TIMEOUT) || 11000;
 const api = () => process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com';
 
 const SYSTEM = `You are VOX, the shopping assistant on hearvox.vercel.app, a student prototype that helps people in India choose phones, laptops, wearables, tablets and headphones by reading published reviews. You are an AI. Say so if asked.
@@ -73,7 +75,7 @@ async function gemini(contents: any[], signal: AbortSignal): Promise<any> {
   for (const model of MODELS()) {
     const res = await fetch(`${api()}/v1beta/models/${model}:generateContent`, {
       method: 'POST',
-      signal,
+      signal: AbortSignal.any([signal, AbortSignal.timeout(PER_TRY)]),
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key()! },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM }] },
@@ -81,12 +83,13 @@ async function gemini(contents: any[], signal: AbortSignal): Promise<any> {
         tools: TOOLS,
         generationConfig: { maxOutputTokens: 4096, thinkingConfig: { thinkingLevel: 'low' } },
       }),
-    });
+    }).catch(e => { if (signal.aborted) throw e; return null; });
+    if (!res) { console.error('gemini', model, 'too slow'); last = 504; continue; }
     if (res.ok) return (await res.json()).candidates?.[0];
     last = res.status;
     console.error('gemini', model, res.status, (await res.text()).slice(0, 300));
-    // A busy, exhausted or retired model is worth one try on the smaller one. A bad key is not.
-    if (![404, 429, 500, 503].includes(res.status)) break;
+    // A busy, exhausted or retired model is worth one try on the next one. A bad key is not.
+    if (![404, 429, 500, 503, 504].includes(res.status)) break;
   }
   throw Object.assign(new Error('gemini'), { status: last });
 }

@@ -60,6 +60,10 @@ console.log('ok    products never looked up and invented prices are not shown');
 r = await chat([{ call: ['warranty_help', { brand: 'Apple' }] }, { say: 'Use the button below.' }], 'check my warranty');
 assert.deepEqual(r.links, [{ label: 'Check Apple warranty', url: WARRANTY.Apple.url }]);
 assert.equal(warrantyHelp({ brand: 'Acer' }).links, undefined);
+await chat([{ say: 'Please leave that out.' }], 'my imei is 356938035643809, mail a@b.in, budget 30000');
+assert(!/356938|a@b/.test(JSON.stringify(seen[0].body)) && /30000/.test(JSON.stringify(seen[0].body)));
+assert.match(JSON.stringify(findProducts({ category: 'Smartphones', max_price: 15000 }).result), /cheapest_above_budget/);
+console.log('ok    long numbers and emails never reach Google');
 console.log('ok    warranty questions lead to the maker');
 
 r = await chat([{ status: 429 }, { say: 'Hello!' }], 'hi');

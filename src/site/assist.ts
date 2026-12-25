@@ -48,14 +48,18 @@ export function findProducts(a: Record<string, unknown>): Lookup {
   );
   const real = pool.filter(p => isPublished(p.id));
   const top = rank(real, topics).slice(0, 4);
+  // When the budget is the problem, know how far off it is
+  const nearest = top.length ? [] : SAMPLE_PRODUCTS.filter(p => p.category === a.category && isPublished(p.id) && (!brands.length || has(brands, p)) && !has(not, p) && priceOf(p) > max)
+    .sort((x, y) => priceOf(x) - priceOf(y)).slice(0, 1);
   return {
-    ids: top.map(p => p.id),
+    ids: [...top, ...nearest].map(p => p.id),
     topics,
     result: {
       best_match_first: top.map(p => facts(p, topics)),
       fits: real.length,
       left_out_for_lack_of_real_reviews: pool.length - real.length,
-      ...(top.length ? {} : { note: 'Nothing on VOX with real reviews fits. Say so and offer to loosen the budget or the brand.' }),
+      ...(top.length ? {} : { note: 'Nothing on VOX with real reviews fits. Say so plainly.' }),
+      ...(nearest.length ? { cheapest_above_budget: facts(nearest[0], topics) } : {}),
     },
   };
 }

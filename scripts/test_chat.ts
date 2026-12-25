@@ -51,7 +51,7 @@ console.log('ok    recommendations come from a lookup');
 
 r = await chat([{ say: 'Get the Apple iPhone 17.' }, { call: ['get_products', { names: ['iPhone 17'] }] }, { say: 'The Apple iPhone 17 is well reviewed.' }], 'which iphone?');
 assert.deepEqual([r.status, r.products], [200, ['iphone-17']]);
-r = await chat([{ say: 'It is ₹12,345.' }, { say: 'It is ₹12,345.' }], 'how much?');
+r = await chat([{ say: 'It is ₹12,345.' }, { say: 'It is ₹12,345.' }, { say: 'It is ₹12,345.' }], 'how much?');
 assert.equal(r.status, 502);
 r = await chat([{ say: 'Under ₹30,000 is a good budget. For what use?' }], 'phone under 30k');
 assert.equal(r.status, 200);

@@ -151,10 +151,11 @@ export async function POST(request: Request) {
   const links = new Map<string, { label: string; url: string }>();
   let topics: string[] = [];
   let facts = '';
-  let corrected = false;
+  let corrections = 0;
+  let why = 'empty';
 
   try {
-    for (let step = 0; step < 7; step++) {
+    for (let step = 0; step < 9; step++) {
       const turn = await gemini(contents, signal);
       const parts: any[] = turn?.content?.parts || [];
       const calls = parts.filter(p => p.functionCall);
@@ -175,7 +176,11 @@ export async function POST(request: Request) {
         continue;
       }
       const reply = tidy(parts.filter(p => p.text && !p.thought).map(p => p.text).join(''));
-      if (!reply) break;
+      if (!reply) {
+        // A light model sometimes returns nothing. Ask again before giving up.
+        if (++corrections > 2) break;
+        continue;
+      }
       // Two things a model gets wrong with confidence: a product it never looked up, and a price nobody gave it
       const named: string[] = productsIn(reply);
       const unseen = named.filter(id => !looked.has(id));
@@ -183,14 +188,15 @@ export async function POST(request: Request) {
       const typed = talk.replace(/,/g, '') + facts.replace(/,/g, '');
       const invented = rupees(reply).filter(n => !known.has(n) && !typed.includes(n) && !(Number(n) % 1000 === 0 && new RegExp(`\\b${Number(n) / 1000}\\s*k\\b`, 'i').test(talk)) && !(Number(n) % 100000 === 0 && /lakh|lac/i.test(talk)));
       if (unseen.length || invented.length) {
-        if (corrected) break;
-        corrected = true;
-        contents.push(turn.content, { role: 'user', parts: [{ text: 'Check before this is shown: it names a product you did not look up in this turn, or a rupee amount that no function returned. Look the products up, then answer the shopper again using only what comes back. Do not mention this note.' }] });
+        why = unseen.length ? 'unseen product' : 'unknown price';
+        console.error('held back', why, unseen, invented);
+        if (++corrections > 2) break;
+        contents.push(turn.content, { role: 'user', parts: [{ text: `This was not shown to the shopper, because ${unseen.length ? `you did not look up ${unseen.join(', ')} in this turn. Look it up or leave it out` : `no function returned ₹${invented.join(', ₹')}. Leave that amount out`}. Write the reply again, in the shopper's language, without mentioning this note.` }] });
         continue;
       }
       return json({ reply, products: named.filter(id => looked.has(id)).slice(0, 4), topics, links: [...links.values()].slice(0, 3) });
     }
-    return json({ error: 'no answer' }, 502);
+    return json({ error: 'no answer', why }, 502);
   } catch (e: any) {
     return json({ error: e?.status === 429 ? 'busy' : 'assistant unavailable' }, e?.status === 429 ? 429 : 502);
   }

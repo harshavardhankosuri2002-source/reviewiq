@@ -12,7 +12,7 @@ export { CATEGORIES, TOPIC_KEYS } from './evidence';
 export const BRANDS = [...new Set(SAMPLE_PRODUCTS.flatMap(p => p.brand.split(' / ')))];
 const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter((v): v is string => typeof v === 'string').slice(0, 8) : []);
 const has = (list: string[], p: Product) => p.brand.split(' / ').some(b => list.some(x => x.toLowerCase() === b.toLowerCase()));
-const price = (p: Product) => (p.priceNote ? `${p.priceMSRP} (${p.priceNote})` : `${p.priceMSRP} (typed in by hand, may be out of date)`);
+const price = (p: Product) => p.priceMSRP;
 
 function facts(p: Product, only?: Topic[]) {
   const specs = Object.fromEntries(Object.entries(p.specsSummary).filter(([, v]) => v));

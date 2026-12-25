@@ -64,16 +64,38 @@ export function findProducts(a: Record<string, unknown>): Lookup {
   };
 }
 
+const plain = (x: string) => x.toLowerCase().replace(/\+/g, ' plus ').replace(/[^a-z0-9]+/g, ' ').trim();
+/** Every word asked for has to be in the product's name, so an iPhone 17 Pro is never answered with the iPhone 17. */
+function lookup(asked: string): Product[] {
+  const words = plain(asked).split(' ').filter(w => w && !/^(the|a|an|my|new|by|inch)$/.test(w));
+  if (!words.length) return [];
+  const hits = SAMPLE_PRODUCTS.filter(p => {
+    const name = plain(`${p.brand} ${p.name}`);
+    const tokens = name.split(' ');
+    // "XM6" sits inside "WH-1000XM6", but a bare "7" must not match "17"
+    return words.every(w => tokens.includes(w) || (w.length > 2 && /\d/.test(w) && name.replace(/ /g, '').includes(w)));
+  });
+  const exact = hits.filter(p => plain(p.name) === plain(asked) || plain(p.name.replace(/^\S+ /, '')) === plain(asked) || plain(p.name.replace(/\(.*?\)/g, '')) === plain(asked));
+  if (exact.length) return exact.slice(0, 1);
+  // "MacBook" could be any of them, so the shopper is asked
+  if (!/\d/.test(asked)) return hits;
+  // "Galaxy S24" means the S24, not the S24 Ultra
+  const extra = (p: Product) => (plain(p.name).match(/\b(pro|max|ultra|plus|mini|fe|lite|air|classic|xl|open|fold|flip)\b/g) || []).filter(v => !words.includes(v)).length;
+  const least = Math.min(...hits.map(extra));
+  return hits.filter(p => extra(p) === least);
+}
+
 export function getProducts(a: Record<string, unknown>): Lookup {
   const found: Product[] = [];
-  const missing: string[] = [];
-  strings(a.names).slice(0, 3).forEach(n => {
-    const exact = SAMPLE_PRODUCTS.find(p => p.name.toLowerCase() === n.trim().toLowerCase());
-    const p = exact || findMentionedProduct(SAMPLE_PRODUCTS, n);
-    if (p && !found.includes(p)) found.push(p);
-    else if (!p) missing.push(n);
+  const notes: { asked: string; note: string }[] = [];
+  strings(a.names).slice(0, 4).forEach(n => {
+    const hits = lookup(n);
+    if (hits.length === 1) return void (found.includes(hits[0]) || found.push(hits[0]));
+    if (hits.length) return void notes.push({ asked: n, note: `Several fit. Ask which one: ${hits.slice(0, 5).map(p => p.name).join(', ')}` });
+    const near = findMentionedProduct(SAMPLE_PRODUCTS, n);
+    notes.push({ asked: n, note: `Not on VOX.${near ? ` The nearest is the ${near.name}, a different product.` : ''}` });
   });
-  return { ids: found.map(p => p.id), result: { products: found.map(p => facts(p)), ...(missing.length ? { not_on_vox: missing } : {}) } };
+  return { ids: [...found, ...SAMPLE_PRODUCTS.filter(p => notes.some(x => x.note.includes(p.name)))].map(p => p.id), result: { products: found.map(p => facts(p)), ...(notes.length ? { not_found: notes } : {}) } };
 }
 
 export function warrantyHelp(a: Record<string, unknown>): Lookup {

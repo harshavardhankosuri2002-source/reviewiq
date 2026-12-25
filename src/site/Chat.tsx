@@ -145,7 +145,7 @@ export const Ask: React.FC = () => {
   const [thread, setThread] = useState<Thread>(load);
   const [busy, setBusy] = useState(false);
   const run = useRef(0);
-  const end = useRef<HTMLDivElement>(null);
+  const asked = useRef<HTMLParagraphElement>(null);
   const { messages } = thread;
   usePageTitle(messages[0]?.text.slice(0, 60) || 'Ask VOX');
 
@@ -175,7 +175,7 @@ export const Ask: React.FC = () => {
     }
   }, [from, send]);
 
-  useEffect(() => { if (messages.length > 1 || busy) end.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }); }, [messages.length, busy]);
+  useEffect(() => { if (messages.length > 1 || busy) asked.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, [messages.length, busy]);
 
   const reset = () => {
     run.current++;
@@ -209,10 +209,9 @@ export const Ask: React.FC = () => {
       <h1 className="sr">Ask VOX</h1>
       <div className="chat-note">{note}</div>
       <div className="thread" role="log" aria-live="polite" aria-busy={busy}>
-        {messages.map((m, i) => (m.role === 'user' ? <p key={i} className="says-you"><span className="sr">You said </span>{m.text}</p> : <VoxTurn key={i} m={m} />))}
+        {messages.map((m, i) => (m.role === 'user' ? <p key={i} ref={asked} className="says-you"><span className="sr">You said </span>{m.text}</p> : <VoxTurn key={i} m={m} />))}
         {busy && <div className="says-vox"><span className="who"><Mark size={26} /></span><p className="thinking">Checking the reviews<i /><i /><i /></p></div>}
         {!busy && last.role === 'vox' && names.length > 0 && <Opinion kind="ask" id="ask-vox" about={`${messages.filter(m => m.role === 'user').map(m => m.text).join(' / ').slice(0, 110)} > ${last.products![0]}`} />}
-        <div ref={end} className="thread-end" />
       </div>
       <div className="follow">
         <div className="ideas">

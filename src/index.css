@@ -375,7 +375,8 @@ body { margin: 0; background: var(--ground); color: var(--ink); font-family: 'IB
   .pick-why { font-size: 18px; }
   .ask-page > .h2 { padding-top: 40px; }
   .cant { grid-template-columns: 1fr; padding-top: 40px; }
-  .follow .ideas { flex-wrap: nowrap; overflow-x: auto; gap: 24px; }
+  .follow .ideas { flex-wrap: nowrap; overflow-x: auto; gap: 24px; scrollbar-width: none; }
+  .follow .ideas::-webkit-scrollbar { display: none; }
   .follow .linkish { flex-shrink: 0; }
   .steps { grid-template-columns: 1fr; padding-top: 36px; }
   .fool .acts { margin-left: 0; }
@@ -394,8 +395,7 @@ body { margin: 0; background: var(--ground); color: var(--ink); font-family: 'IB
 .small { font-size: 14px; line-height: 1.45; }
 .chat { display: flex; flex-direction: column; min-height: calc(100vh - 90px); padding: 24px var(--pad) 0; }
 .thread { display: flex; flex-direction: column; gap: 32px; width: 100%; max-width: 860px; margin: 0 auto; padding-bottom: 40px; }
-.thread-end { scroll-margin-bottom: 170px; }
-.says-you { align-self: flex-end; max-width: 80%; padding: 12px 18px; border-radius: 6px; background: var(--ink); color: #fff; font-size: 18px; overflow-wrap: anywhere; }
+.says-you { scroll-margin-top: 20px; align-self: flex-end; max-width: 80%; padding: 12px 18px; border-radius: 6px; background: var(--ink); color: #fff; font-size: 18px; overflow-wrap: anywhere; }
 .says-vox { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 14px; }
 .says-vox > div { min-width: 0; display: flex; flex-direction: column; gap: 14px; font-size: 19px; line-height: 1.5; overflow-wrap: anywhere; }
 .says-vox > div > p { max-width: 62ch; }

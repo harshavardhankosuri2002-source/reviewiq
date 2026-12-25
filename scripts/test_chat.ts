@@ -82,6 +82,13 @@ const all = JSON.stringify(['Smartphones', 'Laptops', 'Wearables', 'Tablets', 'H
 assert(!/undefined|null/.test(all));
 assert.match(JSON.stringify(getProducts({ names: ['Samsung Galaxy S23 FE'] }).result), /no real reviews/);
 assert.deepEqual(productsIn('the iPhone 17, not the iPhone 18 Pro'), ['iphone-17', 'iphone-18-pro']);
+const one = (n: string) => getProducts({ names: [n] }).result as any;
+for (const [n, name] of [['Sony XM6', 'WH-1000XM6'], ['Nothing 2a', '2a'], ['Galaxy S24', 'Galaxy S24'], ['AirPods Pro 3', 'AirPods Pro 3'], ['iPhone 17', 'iPhone 17'], ['Galaxy S24 Ultra', 'S24 Ultra']]) assert(one(n).products[0]?.name.includes(name), n);
+assert.equal(one('Galaxy S24').products[0].name.includes('Ultra'), false);
+assert.equal(one('iPhone 17 Pro').products.length, 0);
+assert.match(one('iPhone 17 Pro').not_found[0].note, /Not on VOX.*different product/);
+assert.match(one('MacBook').not_found[0].note, /Several fit/);
+console.log('ok    a product is never answered with a different one');
 console.log('ok    the assistant never sees invented reviews');
 console.error = log;
 server.close();

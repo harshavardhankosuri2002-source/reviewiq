@@ -57,7 +57,7 @@ function runPrivacyTests() {
   assert.deepStrictEqual(aliceCurrentSaved, ['oneplus-12r', 'xiaomi-14'], "Alice's saved items must remain completely unchanged");
 
   // Verify URL sharing does not leak saved items
-  const publicShareUrl = 'https://myreviewiqapp.vercel.app/?product=iphone-16';
+  const publicShareUrl = 'https://hearvox.vercel.app/?product=iphone-16';
   const urlParams = new URL(publicShareUrl).searchParams;
   assert.strictEqual(urlParams.get('saved'), null, 'Public URL must never contain saved products parameter');
   assert.strictEqual(urlParams.get('userId'), null, 'Public URL must never leak user ID or session tokens');

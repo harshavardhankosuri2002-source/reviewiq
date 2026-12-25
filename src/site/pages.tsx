@@ -741,7 +741,7 @@ export const HowItWorks: React.FC<{ onBusiness: () => void }> = ({ onBusiness })
         <h2 className="h2">What’s real and what isn’t</h2>
         <div className="prose">
           <p><strong>Published reviews are real.</strong> {PUBLISHED} reviews from {PUBLICATIONS} publications cover the newest and most popular products. VOX sums up each point in its own words and links to the original. Whether a point is good, mixed or bad was judged by hand, from each review’s verdict and its lists of pros and cons, so open the link before you rely on one.</p>
-          <p><strong>Sample reviews are not.</strong> The other {samples.length} were written for this student project. No real customer said them. Only {negatives} are negative, which is kinder than real shoppers would be. Ask VOX never recommends a product on these alone.</p>
+          <p><strong>Sample reviews are not.</strong> The other {samples.length} were written for this student project. No real customer said them. {negatives ? `Only ${negatives} ${negatives === 1 ? 'is' : 'are'}` : 'None are'} negative, which is kinder than real shoppers would be. Ask VOX never recommends a product on these alone.</p>
           <p>Prices change often. Newer products show the launch price or the date it was seen. Older ones were typed in by hand, so check the maker’s site before you buy.</p>
           <p>VOX works by fixed rules in your browser. A commercial version would collect real reviews with permission and use a language model to read them.</p>
         </div>

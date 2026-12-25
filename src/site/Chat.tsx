@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { formatINR } from '../utils/currency';
 import { answer, joinList, understand } from './ask';
-import { CATEGORY_TOPICS, countLabel, getProduct, isPublished, reviewsAbout, reviewsOf, reviewsOn, TOPICS, Topic } from './evidence';
+import { CATEGORY_TOPICS, countLabel, getProduct, isPublished, newerThan, reviewsAbout, reviewsOf, reviewsOn, TOPICS, Topic } from './evidence';
 import { WARRANTY } from '../data/warranty';
 import { Opinion } from './Opinion';
 import { AskBox, Dot, DotButtons, Link, Mark, Photo, Reader, usePageTitle, useSite } from './ui';
@@ -126,6 +126,7 @@ const VoxTurn: React.FC<{ m: Message }> = ({ m }) => {
                     <strong>{p.name}</strong>
                     <span className="price">{formatINR(p.priceMSRP)}</span>
                     {isPublished(p.id) ? <span className="minidots">{reviewsOf(p.id).map(r => <Dot key={r.id} s={r.sentiment} size={12} />)}<span className="sr">{countLabel(reviewsOf(p.id))}</span></span> : <span className="muted">No real reviews yet</span>}
+                    {newerThan(p) && !items.includes(newerThan(p)!) && <span className="muted">Newer: {newerThan(p)!.name}</span>}
                   </span>
                 </Link>
               </li>

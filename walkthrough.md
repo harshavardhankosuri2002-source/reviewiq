@@ -1,6 +1,6 @@
-# ReviewIQ / VOX: Complete Application Walkthrough & Evaluation Guide
+# VOX: Complete Application Walkthrough & Evaluation Guide
 
-This walkthrough provides step-by-step guidance for testing and demonstrating the ReviewIQ / VOX prototype, specifically highlighting the **5 advanced MBA features** implemented alongside the core review intelligence platform.
+This walkthrough provides step-by-step guidance for testing and demonstrating the VOX prototype, specifically highlighting the **5 advanced MBA features** implemented alongside the core review intelligence platform.
 
 ---
 
@@ -71,10 +71,10 @@ This walkthrough provides step-by-step guidance for testing and demonstrating th
 4. Test the 3 simulation scenarios:
    - **Baseline (Genuine Organic Feedback)**: 0% confidence penalty, Clean audit.
    - **Scenario A: +500 Bot 5★ Surge (Promotional Attack)**:
-     - ReviewIQ immediately flags: *"Abnormal burst velocity detected (+500 reviews in 48h). 94.2% semantic similarity across unverified accounts."*
+     - VOX immediately flags: *"Abnormal burst velocity detected (+500 reviews in 48h). 94.2% semantic similarity across unverified accounts."*
      - Authenticity score drops by -28%, isolating legitimate buyer sentiment from promotional noise.
    - **Scenario B: Competitor 1★ Review Bomb (Smear Campaign)**:
-     - ReviewIQ detects: *"Geographic clustering & identical phrasing detected across newly created accounts."*
+     - VOX detects: *"Geographic clustering & identical phrasing detected across newly created accounts."*
      - Algorithmic defense penalizes suspicious 1★ spikes by -35%, shielding consumer confidence.
 5. Click **Reset to Baseline** to restore organic metrics.
 

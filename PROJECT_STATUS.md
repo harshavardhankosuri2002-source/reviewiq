@@ -1,6 +1,6 @@
 # VOX Project Status & Implementation Report
 
-**Product**: ReviewIQ / VOX — AI Customer Review Intelligence  
+**Product**: VOX — AI Customer Review Intelligence  
 **Tagline**: HEAR WHAT MATTERS — Understand the experience behind the rating.  
 **Status**: Active / Production-Ready Academic Prototype  
 **Date**: November 2026  

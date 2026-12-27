@@ -10,6 +10,7 @@ import {
 import { joinList } from './ask';
 import { hasProductPhoto } from '../components/ProductImage';
 import { CHECKED } from '../data/prices';
+import { Stage } from './Stage';
 import { Opinion, ReportMistake } from './Opinion';
 import { photoCredit } from '../data/photos';
 import { AskBox, Dot, DotButtons, Legend, Link, Photo, PickButton, ProductRow, Reader, SaveButton, SourceLink, Takes, reviewMeta, usePageTitle, useSite } from './ui';
@@ -35,15 +36,19 @@ const EXAMPLES = ['Laptop under 1 lakh for a student', 'Phone with a great camer
 export const Home: React.FC = () => {
   usePageTitle('');
   const { go } = useSite();
+  const [typing, setTyping] = useState(false);
   return (
     <>
       <section className="hero">
-        <h1>Understand the experience behind the rating.</h1>
-        <AskBox id="home-ask" label="Tell VOX what you need" placeholder="Headphones for long flights" onAsk={q => go(askPath([q]))} />
-        <p className="tries">
-          <span className="muted">Or try</span>
-          {EXAMPLES.map(q => <Link key={q} to={askPath([q])}>{q}</Link>)}
-        </p>
+        <div className="hero-say" onFocus={() => setTyping(true)} onBlur={() => setTyping(false)}>
+          <h1>Understand the experience behind the rating.</h1>
+          <AskBox id="home-ask" label="Tell VOX what you need" placeholder="Headphones for long flights" onAsk={q => go(askPath([q]))} />
+          <p className="tries">
+            <span className="muted">Or try</span>
+            {EXAMPLES.map(q => <Link key={q} to={askPath([q])}>{q}</Link>)}
+          </p>
+        </div>
+        <Stage paused={typing} />
       </section>
 
       <nav className="faces" aria-label="Browse by type">

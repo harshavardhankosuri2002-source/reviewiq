@@ -11,6 +11,10 @@ import { joinList } from './ask';
 import { hasProductPhoto } from '../components/ProductImage';
 import { CHECKED } from '../data/prices';
 import { Browse } from './Browse';
+import { NewIn } from './NewIn';
+import { Voices } from './Voices';
+import { tintOf } from '../data/tints';
+import { TileImage } from '../components/ProductImage';
 import { Drift, MotionButton, Spotlight } from './Spotlight';
 import { Stage } from './Stage';
 import { Opinion, ReportMistake } from './Opinion';
@@ -27,7 +31,6 @@ const PUBLISHED = SAMPLE_REVIEWS.length;
 const PUBLICATIONS = new Set(SAMPLE_REVIEWS.map(r => r.publication)).size;
 
 /* ============================== HOME ============================== */
-const NEW_IN = ['iphone-duo', 'macbook-neo', 'apple-watch-series-11'];
 const EXAMPLES = ['Laptop under 1 lakh for a student', 'Phone with a great camera', 'Watch for running'];
 
 /** The front page says one thing at a time: ask, browse, why it is different, what is new. The proof lives one click deeper. */
@@ -54,19 +57,7 @@ export const Home: React.FC = () => {
 
       <Spotlight />
 
-      <section className="sect">
-        <h2 className="h2">New in</h2>
-        <ul className="near newin">
-          {NEW_IN.map(id => getProduct(id)!).map(p => (
-            <li key={p.id}>
-              <Link to={`/product/${p.id}`} tabIndex={-1} aria-hidden="true"><Photo product={p} /></Link>
-              <h3><Link to={`/product/${p.id}`}>{p.name}</Link></h3>
-              <span className="muted">{formatINR(p.priceMSRP)}</span>
-            </li>
-          ))}
-        </ul>
-        <Link className="more" to="/products">See all {SAMPLE_PRODUCTS.length} products</Link>
-      </section>
+      <NewIn />
     </>
   );
 };
@@ -287,7 +278,7 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
     <>
       <section className="product first">
         <div className="product-main">
-          <Photo product={p} className="big" />
+          <div className="product-pic" style={{ background: tintOf(p.id) }}><TileImage key={p.id} product={p} large label={p.name} /></div>
           <div className="product-id">
             <h1 className="h1">{p.name}</h1>
             <span className="price">{formatINR(p.priceMSRP)}<span className="muted note">{priceNote(p)}</span></span>
@@ -297,7 +288,7 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
             <div className="acts"><PickButton product={p} /><SaveButton product={p} /></div>
           </div>
         </div>
-        <Reader reviews={all} selected={sel} onSelect={setSel} />
+        <Voices key={p.id} reviews={all} selected={sel} onSelect={setSel} tint={tintOf(p.id)} />
       </section>
 
       {newer && (

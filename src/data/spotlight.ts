@@ -20,3 +20,17 @@ export const DRIFT_TINT: Record<string, string> = {
   'iphone-16': '#D3D8F4', 'pixel-9': '#F3D9DE', 'pixel-9-pro-xl': '#DCDDE4', 'iphone-16-pro-max': '#F0DAC6', 'iphone-15': '#CBE6EF', 'galaxy-s24-ultra': '#D5DEDA',
   'airpods-max': '#DDD8E8', 'sony-wh1000xm5': '#EADFC9', 'macbook-pro-16': '#D9DEE2', 'oneplus-12r': '#CDE2F2', 'ipad-pro-13-m4': '#E3DAEC',
 };
+
+/** New in: the praise that leads each card, and one complaint. */
+export const NEW_IN: [id: string, praise: [string, Topic], catchy: [string, Topic]][] = [
+  ['iphone-18-pro', ['Gizmodo', 'performance'], ['Macworld', 'value']],
+  ['galaxy-s26-ultra', ['Digit', 'screen'], ['Smartprix', 'build']],
+  ['macbook-neo', ['Tom’s Guide', 'value'], ['Macworld', 'performance']],
+  ['iphone-duo', ['91mobiles', 'screen'], ['Android Central', 'camera']],
+  ['airpods-pro-3', ['What Hi-Fi?', 'sound'], ['T3', 'comfort']],
+  ['iphone-17', ['TechRadar', 'value'], ['Macworld', 'camera']],
+  ['macbook-air-13-m5', ['Digital Trends', 'battery'], ['Expert Reviews', 'value']],
+  ['apple-watch-series-11', ['Engadget', 'battery'], ['Macworld', 'value']],
+  ['macbook-pro-14-m5', ['TechRadar', 'screen'], ['Tom’s Hardware', 'value']],
+  ['ipad-air-11-m4', ['Business Today', 'performance'], ['Engadget', 'screen']],
+];

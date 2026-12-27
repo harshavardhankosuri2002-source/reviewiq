@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Product } from '../types';
+import { OUTLINES } from '../data/outlines';
 import { photoCredit } from '../data/photos';
 import { Illustration } from './Illustration';
 
@@ -17,34 +18,34 @@ const CUTOUTS: Record<string, string> = {
   CUTOUTS[id] = `${id}.png`;
 });
 
-/** Tall photos that would lose the product if cropped to a square. */
-const WHOLE = new Set([
-  'galaxy-s23-ultra', 'cmf-phone-1', 'galaxy-z-flip-6', 'nothing-phone-1', 'nothing-phone-2a', 'pixel-8', 'garmin-venu-3',
-  'iphone-15-plus', 'apple-watch-series-10', 'ipad-air-11-m4', 'iphone-17', 'ipad-mini-6', 'galaxy-s26-ultra', 'iphone-18-pro',
-]);
-
 /** Products with a background-free photo in /images/stage. */
 export const cutout = (id: string): string | undefined => (id in CUTOUTS ? `/images/stage/${id}.webp` : undefined);
 
 export const hasProductPhoto = (id: string): boolean => id in CUTOUTS || Boolean(photoCredit(id));
 
-/** For coloured tiles: the cut-out sits on the colour, a full photo fills the tile, and a drawing stands in for neither. */
-export const TileImage: React.FC<{ product: Product; large?: boolean }> = ({ product: p, large }) => {
+/** The product alone: the photo is cut along its traced outline and trimmed to it. */
+const Traced: React.FC<{ id: string; src: string; label?: string; onFail: () => void }> = ({ id, src, label, onFail }) => {
+  const o = OUTLINES[id];
+  const clip = useId();
+  return (
+    <svg className="tile-cut" viewBox={o.box} style={o.blend ? { mixBlendMode: 'multiply' } : undefined} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+      {o.path && <clipPath id={clip}><path d={o.path} /></clipPath>}
+      <image href={src} width="500" height={o.h} clipPath={o.path ? `url(#${CSS.escape(clip)})` : undefined} onError={onFail} />
+    </svg>
+  );
+};
+
+/** For coloured tiles: a cut-out photo, or the product traced out of its photo, or a drawing. */
+export const TileImage: React.FC<{ product: Product; large?: boolean; label?: string }> = ({ product: p, large, label }) => {
   const [failed, setFailed] = useState<string | null>(null);
   const cut = cutout(p.id);
   const photo = photoCredit(p.id)?.src;
-  const src = cut || (large ? photo?.replace(/\/\d+px-/, '/960px-') : photo);
-  if (!src || failed === p.id) return <span className="tile-cut"><Illustration product={p} /></span>;
-  return <img src={src} alt="" loading="lazy" decoding="async" className={cut ? 'tile-cut' : 'tile-full'} onError={() => setFailed(p.id)} />;
+  if (failed === p.id || !(cut || photo)) return <span className="tile-cut"><Illustration product={p} /></span>;
+  if (cut) return <img src={cut} alt={label || ''} loading="lazy" decoding="async" className="tile-cut" onError={() => setFailed(p.id)} />;
+  const src = large ? photo!.replace(/\/\d+px-/, '/960px-') : photo!;
+  if (OUTLINES[p.id]) return <Traced id={p.id} src={src} label={label} onFail={() => setFailed(p.id)} />;
+  return <img src={src} alt={label || ''} loading="lazy" decoding="async" className="tile-full" onError={() => setFailed(p.id)} />;
 };
 
-/** Tries the cut-out, then the Commons photo, then draws the product. */
-export const ProductImage: React.FC<{ product: Product }> = ({ product: p }) => {
-  const [failed, setFailed] = useState<string | null>(null);
-  const credit = photoCredit(p.id);
-  const src = CUTOUTS[p.id] ? `/images/products/${CUTOUTS[p.id]}` : credit?.src;
-  if (!src || failed === p.id) return <Illustration product={p} />;
-  return (
-    <img src={src} alt={p.name} loading="lazy" decoding="async" className={CUTOUTS[p.id] ? undefined : WHOLE.has(p.id) ? 'whole' : 'scene'} onError={() => setFailed(p.id)} />
-  );
-};
+/** The same picture on a plain white box. */
+export const ProductImage: React.FC<{ product: Product }> = ({ product }) => <TileImage product={product} label={product.name} />;

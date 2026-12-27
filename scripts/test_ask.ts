@@ -1,4 +1,4 @@
-import { DRIFT, SPOTLIGHT } from '../src/data/spotlight';
+import { DRIFT, NEW_IN, SPOTLIGHT } from '../src/data/spotlight';
 import { IN_STOCK, NOT_LISTED, SOLD_OUT } from '../src/data/prices';
 import { NEWER } from '../src/data/newer';
 import assert from 'node:assert';
@@ -80,8 +80,9 @@ const tests: Record<string, () => void> = {
     assert.deepEqual([...Object.keys(IN_STOCK), ...SOLD_OUT, ...NOT_LISTED].sort(), phones);
   },
   'home page comments all come from real reviews': () => {
-    const all = [...DRIFT.flat(), ...SPOTLIGHT.flatMap(x => x.points.map(([pub, t]) => [x.id, pub, t] as const))];
+    const all = [...NEW_IN.flatMap(([id, a, b]) => [[id, ...a] as const, [id, ...b] as const]), ...DRIFT.flat(), ...SPOTLIGHT.flatMap(x => x.points.map(([pub, t]) => [x.id, pub, t] as const))];
     all.forEach(([id, pub, t]) => assert(reviewsAbout(id, t).find(r => r.publication === pub)?.url, `${id} ${pub} ${t}`));
+    NEW_IN.forEach(([id, a, b]) => assert(reviewsAbout(id, a[1]).find(r => r.publication === a[0])!.sentiment === 'positive' && reviewsAbout(id, b[1]).find(r => r.publication === b[0])!.sentiment !== 'positive', id));
     SPOTLIGHT.forEach(x => assert(x.points.some(([pub, t]) => reviewsAbout(x.id, t).find(r => r.publication === pub)!.sentiment === 'negative'), x.id));
   },
   'every review is real': () => assert(SAMPLE_REVIEWS.every(r => r.publication && r.url)),

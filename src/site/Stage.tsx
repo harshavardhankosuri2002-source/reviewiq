@@ -16,13 +16,16 @@ const SLIDES: { id: string; tint: string; clip?: boolean }[] = [
 const HOLD = 2000;
 const SLIDE = 700;
 
-/** The home page banner. It moves left to right, and stops whenever someone is reading, typing or pointing at it. */
+/**
+ * The home page banner. It moves left to right, and stops whenever someone is typing or pointing at it.
+ * With animations turned off on the device, products fade instead of sliding (see index.css).
+ */
 export const Stage: React.FC<{ paused: boolean }> = ({ paused }) => {
   const [slides, setSlides] = useState(SLIDES);
   const [at, setAt] = useState(0);
   const [was, setWas] = useState(-1);
   const [ready, setReady] = useState(false);
-  const [stopped, setStopped] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [stopped, setStopped] = useState(false);
   const [held, setHeld] = useState(false);
   const [seen, setSeen] = useState(true);
   const box = useRef<HTMLDivElement>(null);
@@ -37,10 +40,16 @@ export const Stage: React.FC<{ paused: boolean }> = ({ paused }) => {
   }, []);
   useEffect(() => {
     if (stopped || held || paused || !seen || !ready) return;
-    const t = setTimeout(() => { if (!document.hidden) show((at + 1) % slides.length); }, HOLD + SLIDE);
-    const wake = () => { if (!document.hidden) show((at + 1) % slides.length); };
-    document.addEventListener('visibilitychange', wake);
-    return () => { clearTimeout(t); document.removeEventListener('visibilitychange', wake); };
+    const next = (at + 1) % slides.length;
+    let t = 0;
+    const go = () => {
+      const img = box.current?.querySelectorAll('.slide')[next]?.querySelector('img');
+      // Never swipe to an empty space: wait for the picture, and for the tab to be looked at
+      if (document.hidden || !img?.complete || !img.naturalWidth) t = window.setTimeout(go, 300);
+      else show(next);
+    };
+    t = window.setTimeout(go, HOLD + SLIDE);
+    return () => clearTimeout(t);
   });
 
   return (

@@ -326,9 +326,8 @@ body { margin: 0; background: var(--ground); color: var(--ink); font-family: 'IB
 
 @media (max-width: 1100px) {
   :root { --pad: 32px; }
-  .hero { grid-template-columns: minmax(0, 1fr); }
-  .hero h1 { font-size: 60px; }
-  .stage { height: 520px; }
+  .hero h1 { font-size: 54px; }
+  .stage { height: 500px; }
   .faces .photo { height: 150px; padding: 18px; }
   .row { grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1.2fr) auto; gap: 14px 22px; }
   .row .photo { width: 120px; height: 120px; }
@@ -346,6 +345,10 @@ body { margin: 0; background: var(--ground); color: var(--ink); font-family: 'IB
 }
 
 /* phones */
+@media (max-width: 860px) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .slide::before { inset: -30px 0; }
+}
 @media (max-width: 700px) {
   :root { --pad: 18px; }
   .top { flex-wrap: wrap; padding: 12px var(--pad) 4px; }
@@ -416,7 +419,9 @@ body { margin: 0; background: var(--ground); color: var(--ink); font-family: 'IB
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .slide, .slide.now, .slide.was { transform: none; transition: none; }
+  .slide, .slide.now, .slide.was { transform: none; }
+  .slide.now { transition: opacity .6s !important; }
+  .slide.was { transition: opacity .6s, visibility 0s .6s !important; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 

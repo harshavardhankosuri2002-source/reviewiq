@@ -1,4 +1,4 @@
-import { CHECKED, IN_STOCK, NOT_LISTED, SOLD_OUT } from './prices';
+import { AT_AMAZON, AT_FLIPKART, AT_MAKER, FLIPKART_NONE, FLIPKART_OUT, VERSION } from './prices';
 import { PUBLISHED_PRODUCTS, PUBLISHED_REVIEWS } from './published';
 import { Product, Review, QAItem } from '../types';
 import { EXTENDED_PRODUCTS, EXTENDED_REVIEWS } from './extendedProducts';
@@ -3877,13 +3877,16 @@ export const SAMPLE_PRODUCTS: Product[] = [...PUBLISHED_PRODUCTS, ...CORE_PRODUC
   const own = SAMPLE_REVIEWS.filter(r => r.productId === p.id);
   const rated = own.filter(r => r.rating);
   const dates = own.map(r => r.date).filter(Boolean).sort();
-  const live = IN_STOCK[p.id];
+  // The lowest price seen new, wherever it was
+  const live = ([['Flipkart', AT_FLIPKART], ['Amazon', AT_AMAZON], [`${p.brand}’s own store`, AT_MAKER]] as const)
+    .flatMap(([shop, list]) => (list[p.id] ? [{ shop, q: list[p.id], n: Number(list[p.id][0].replace(/\D/g, '')) }] : []))
+    .sort((a, b) => a.n - b.n)[0];
   return {
     ...p,
     handTyped: !p.priceNote,
-    ...(live ? { priceMSRP: live[0], priceNote: `New on Flipkart, ${CHECKED}, ${live[1]}`, stock: 'in' as const }
-      : SOLD_OUT.includes(p.id) ? { priceNote: `Rough guide. Out of stock on Flipkart, ${CHECKED}`, stock: 'out' as const }
-      : NOT_LISTED.includes(p.id) ? { priceNote: `Rough guide. Not on Flipkart, ${CHECKED}`, stock: 'unlisted' as const } : {}),
+    ...(live ? { priceMSRP: live.q[0], priceNote: ['New on ' + live.shop, live.q[1], VERSION[p.id]].filter(Boolean).join(', '), stock: 'in' as const }
+      : FLIPKART_OUT[p.id] ? { priceNote: `Rough guide. Out of stock on Flipkart, ${FLIPKART_OUT[p.id]}`, stock: 'out' as const }
+      : FLIPKART_NONE[p.id] ? { priceNote: `Rough guide. Not on Flipkart, ${FLIPKART_NONE[p.id]}`, stock: 'unlisted' as const } : {}),
     sampleReviewCount: own.length,
     sampleRating: rated.length
       ? Number((rated.reduce((sum, r) => sum + r.rating, 0) / rated.length).toFixed(1))

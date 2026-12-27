@@ -1,6 +1,7 @@
 import { Product, Review, ReviewSentiment, Take } from '../types';
 import { SAMPLE_PRODUCTS, SAMPLE_REVIEWS } from '../data/mockData';
 import { NEWER } from '../data/newer';
+import { APPLE_SELLS, AT_AMAZON, AT_FLIPKART, AT_MAKER, FLIPKART_NONE, FLIPKART_OUT, Quote } from '../data/prices';
 import { priceOf } from '../utils/search';
 
 export type Topic =
@@ -166,11 +167,41 @@ export const buyableFirst = (list: Product[]): Product[] => [...list.filter(p =>
 /** Launch and dated prices are checked. The rest were typed in by hand, so they are called guides. */
 export const priceNote = (p: Product): string => p.priceNote || 'Rough guide, not a live price';
 const shopName = (p: Product) => encodeURIComponent(p.name.replace(/[()"]/g, ' ').replace(/\s+/g, ' ').trim());
-/** Plain searches. VOX earns nothing from them. */
-export const shops = (p: Product) => [
-  { name: 'Amazon', url: `https://www.amazon.in/s?k=${shopName(p)}` },
-  { name: 'Flipkart', url: `https://www.flipkart.com/search?q=${shopName(p)}` },
-];
+const STORES: Record<string, [name: string, url: string]> = {
+  Apple: ['Apple.com', 'https://www.apple.com/in/store'], Samsung: ['Samsung.com', 'https://www.samsung.com/in/'], OnePlus: ['OnePlus.in', 'https://www.oneplus.in/store'],
+  Google: ['Google Store', 'https://store.google.com/in/'], Sony: ['Sony India', 'https://www.sony.co.in/'], Dell: ['Dell.com', 'https://www.dell.com/en-in'],
+};
+const MAKER_PAGE: Record<string, string> = {
+  'iphone-18-pro': 'https://www.apple.com/in/shop/buy-iphone/iphone-18-pro', 'iphone-duo': 'https://www.apple.com/in/shop/buy-iphone/iphone-duo',
+  'iphone-17': 'https://www.apple.com/in/shop/buy-iphone/iphone-17', 'iphone-16': 'https://www.apple.com/in/shop/buy-iphone/iphone-16',
+  'macbook-neo': 'https://www.apple.com/in/shop/buy-mac/macbook-neo', 'macbook-air-13-m5': 'https://www.apple.com/in/shop/buy-mac/macbook-air',
+  'ipad-air-11-m4': 'https://www.apple.com/in/shop/buy-ipad/ipad-air', 'apple-watch-se-3': 'https://www.apple.com/in/shop/buy-watch/apple-watch-se',
+  'airpods-pro-3': 'https://www.apple.com/in/shop/buy-airpods/airpods-pro-3', 'galaxy-s26-ultra': 'https://www.samsung.com/in/smartphones/galaxy-s26-ultra/buy/',
+  'pixel-10a': 'https://store.google.com/in/product/pixel_10a_specs', 'oneplus-nord-6': 'https://www.oneplus.in/oneplus-nord-6', 'oneplus-15r': 'https://www.oneplus.in/oneplus-15r',
+  'sony-wh1000xm6': 'https://www.sony.co.in/headphones/products/wh-1000xm6',
+};
+export interface ShopCard { name: string; url?: string; price?: string; seen?: string; only?: string; more: number; best: boolean; tie: boolean; missing: string }
+const rupees = (s: string) => Number(s.replace(/\D/g, ''));
+/** The maker's own store, Amazon and Flipkart. VOX earns nothing from the links. */
+export function shops(p: Product): ShopCard[] {
+  const [maker, home] = STORES[p.brand] || [`${p.brand.split(' / ')[0]}’s own site`, p.officialUrl];
+  const retired = p.brand === 'Apple' && !APPLE_SELLS.includes(p.id);
+  const list: { name: string; url?: string; q?: Quote; missing: string; seen?: string }[] = [
+    { name: maker, url: retired ? undefined : MAKER_PAGE[p.id] || home, q: AT_MAKER[p.id], missing: retired ? 'No longer sold here' : p.brand === 'Nothing' ? 'Sold through Flipkart' : 'Not checked yet' },
+    { name: 'Amazon', url: `https://www.amazon.in/s?k=${shopName(p)}`, q: AT_AMAZON[p.id], missing: 'Not checked yet' },
+    {
+      name: 'Flipkart', url: `https://www.flipkart.com/search?q=${shopName(p)}`, q: AT_FLIPKART[p.id],
+      missing: FLIPKART_OUT[p.id] ? 'Out of stock' : FLIPKART_NONE[p.id] ? 'Not listed' : 'Not checked yet', seen: FLIPKART_OUT[p.id] || FLIPKART_NONE[p.id],
+    },
+  ];
+  const prices = list.flatMap(x => (x.q ? [rupees(x.q[0])] : []));
+  const low = Math.min(...prices);
+  const alone = prices.length > 1 && prices.filter(n => n === low).length === 1;
+  return list.map(({ q, seen, ...x }) => ({
+    ...x, price: q?.[0], seen: q?.[1] || seen, only: q?.[2],
+    more: q ? rupees(q[0]) - low : 0, best: Boolean(q && alone && rupees(q[0]) === low), tie: Boolean(q && prices.length > 1 && !alone && rupees(q[0]) === low),
+  }));
+}
 
 /** Products to weigh this one against: same category, closest in price. */
 export const similarTo = (p: Product, n = 3): Product[] =>

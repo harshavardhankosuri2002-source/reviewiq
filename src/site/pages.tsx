@@ -1,18 +1,19 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Product, ReviewSentiment } from '../types';
 import { SAMPLE_PRODUCTS, SAMPLE_REVIEWS, SHOPPER_PERSONAS } from '../data/mockData';
 import { formatINR } from '../utils/currency';
 import { priceOf, searchScore } from '../utils/search';
 import {
   CATEGORIES, CATEGORY_TOPICS, TOPICS, Topic, categoryLabel, catchPoints, countLabel, getProduct, isPublished, loved, lovedPoints,
-  buyableFirst, gone, newerThan, priceNote, rank, reviewsAbout, reviewsOf, score, shops, similarTo, splitOn, theCatch, 
+  buyableFirst, gone, newerThan, positives, priceNote, rank, reviewsAbout, reviewsOf, score, similarTo, splitOn, theCatch, 
 } from './evidence';
 import { joinList } from './ask';
 import { hasProductPhoto } from '../components/ProductImage';
-import { CHECKED } from '../data/prices';
 import { Browse } from './Browse';
 import { NewIn } from './NewIn';
 import { Voices } from './Voices';
+import { Opening, Prices, SpecTiles } from './Buying';
+import { specName } from './specs';
 import { tintOf } from '../data/tints';
 import { TileImage } from '../components/ProductImage';
 import { Drift, MotionButton, Spotlight } from './Spotlight';
@@ -254,12 +255,6 @@ export const Products: React.FC = () => {
 };
 
 /* ============================== PRODUCT ============================== */
-const SPEC_NAMES: Record<string, string> = {
-  display: 'Screen', chipset: 'Chip', gpu: 'Graphics', battery: 'Battery', camera: 'Camera', weight: 'Weight', anc: 'Noise cancelling',
-  driver: 'Driver', connectivity: 'Connections', sensors: 'Sensors', memory: 'Memory', ram: 'Memory', storage: 'Storage', ports: 'Ports', diveRating: 'Water rating',
-};
-const specName = (k: string) => SPEC_NAMES[k] || k.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
-
 export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
   usePageTitle(p.name);
   const { go, setPicks } = useSite();
@@ -270,27 +265,24 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
   const credit = photoCredit(p.id);
   const split = splitOn(p.id);
   const newer = newerThan(p);
+  const says = useRef<HTMLElement>(null);
 
   return (
     <>
-      <section className="product first">
-        <div className="product-main">
-          <div className="product-pic" style={{ background: tintOf(p.id) }}><TileImage key={p.id} product={p} large label={p.name} /></div>
-          <div className="product-id">
-            <h1 className="h1">{p.name}</h1>
-            <span className="price">{formatINR(p.priceMSRP)}<span className="muted note">{priceNote(p)}</span></span>
-            <span className="shops">Today’s price: {shops(p).map(s => <a key={s.name} href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a>)}</span>
-            <strong className="tally">{countLabel(all)}{all.length > 0 && all.length < 5 ? ', too few to be sure' : ''}</strong>
-            <div className="acts"><PickButton product={p} /><SaveButton product={p} /></div>
-          </div>
-        </div>
-        <Voices key={p.id} reviews={all} selected={sel} onSelect={setSel} tint={tintOf(p.id)} />
-      </section>
+      <Opening key={p.id} product={p} reviews={all} />
+      <Prices product={p} />
 
       {newer && (
         <section className="newer">
           <p><strong>There’s a newer one.</strong> The <Link to={`/product/${newer.id}`}>{newer.name}</Link> came out in {newer.releaseYear}, and this one in {p.releaseYear}. Buy this only if the price is right.</p>
           <button type="button" className="btn line" onClick={() => { setPicks([p.id, newer.id]); go('/compare'); }}>Compare them</button>
+        </section>
+      )}
+
+      {all.length > 0 && (
+        <section className="sect" ref={says}>
+          <h2 className="h2">{all.length === 1 ? 'One review' : `${all.length} reviews`}, {positives(all)} positive{all.length < 5 ? ', too few to be sure' : ''}</h2>
+          <Voices reviews={all} selected={sel} onSelect={setSel} tint={tintOf(p.id)} />
         </section>
       )}
 
@@ -317,7 +309,7 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
               return (
                 <li key={t}>
                   <h3>{TOPICS[t].label}</h3>
-                  <DotButtons reviews={rs} selected={sel} onSelect={id => { setSel(id); window.scrollTo({ top: 0, behavior: 'smooth' }); }} name={`${p.name}, ${TOPICS[t].label}`} />
+                  <DotButtons reviews={rs} selected={sel} onSelect={id => { setSel(id); says.current?.scrollIntoView({ behavior: 'smooth' }); }} name={`${p.name}, ${TOPICS[t].label}`} />
                   <span>{countLabel(rs)}</span>
                 </li>
               );
@@ -341,13 +333,7 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
       <section className="sect">
         <h2 className="h2">Specs</h2>
         {p.handTyped && <p className="muted pad">Typed in by hand, so check anything you rely on with the maker.</p>}
-        <dl className="specs">
-          {Object.entries(p.specsSummary).filter(([, v]) => v).map(([k, v]) => (
-            <div key={k}><dt>{k === 'battery' && /^\d+W charging$/.test(v as string) ? 'Charging' : specName(k)}</dt><dd>{v}</dd></div>
-          ))}
-          <div><dt>Released</dt><dd>{p.releaseYear}</dd></div>
-          <div><dt>Versions</dt><dd>{p.variants.join(', ')}</dd></div>
-        </dl>
+        <SpecTiles product={p} />
         <a className="more" href={p.officialUrl} target="_blank" rel="noopener noreferrer">See it on the maker’s site</a>
       </section>
 
@@ -565,7 +551,7 @@ export const HowItWorks: React.FC = () => {
         <div className="prose">
           <p><strong>Every review is real.</strong> {PUBLISHED} reviews from {PUBLICATIONS} publications. VOX sums up each point in its own words and links to the original. Whether a point is good, mixed or bad was judged by hand, so open the link before you rely on one. {SAMPLE_PRODUCTS.filter(p => !isPublished(p.id)).length} products have no real review yet, and VOX says so instead of guessing.</p>
           <p><strong>Nobody pays VOX.</strong> There are no ads, no paid placements, no commission on the shop links and nothing to unlock. If that ever changes, this page will say so first.</p>
-          <p><strong>Prices are not live.</strong> Phone prices were looked up on Flipkart on {CHECKED}, for the cheapest new version in stock. Phones it no longer sells are marked and listed last. Other products show a launch price, or a rough guide typed in by hand. Use the shop links on each product for today’s price.</p>
+          <p><strong>Prices are not live.</strong> VOX looks them up by hand at the maker’s own Indian store and on Flipkart, and notes Amazon prices from its listings and news reports. Each one carries the date it was seen, and “From” means the lowest of them. Products without a dated price show a launch price, or a rough guide typed in by hand. Phones Flipkart no longer sells are marked and listed last.</p>
           <p><strong>The assistant can be wrong.</strong> Fixed rules do the counting and the ranking. In Ask VOX, Google’s Gemini holds the conversation. It can only look products up in these reviews, but it can still word something badly, so check the reviews under its reply.</p>
         </div>
         <h2 className="h2">Corrections</h2>

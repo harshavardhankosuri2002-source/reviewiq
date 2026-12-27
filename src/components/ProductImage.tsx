@@ -32,6 +32,7 @@ const Traced: React.FC<{ id: string; src: string; label?: string; onFail: () => 
     <svg className="tile-cut" viewBox={o.box} style={o.blend ? { mixBlendMode: 'multiply', filter: 'brightness(1.08)' } : undefined} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       {o.path && <clipPath id={clip}><path d={o.path} /></clipPath>}
       <image href={src} width="500" height={o.h} clipPath={o.path ? `url(#${CSS.escape(clip)})` : undefined} onError={onFail} />
+      {o.screen && <polygon points={o.screen} fill="#101319" />}
     </svg>
   );
 };

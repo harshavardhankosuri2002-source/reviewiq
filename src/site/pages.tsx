@@ -371,7 +371,7 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
       <section className="page-end">
         <ReportMistake id={p.id} />
         <p className="muted">
-          {credit ? <>{credit.note ? `Picture: ${credit.note.charAt(0).toLowerCase()}${credit.note.slice(1)}. ` : ''}<a href={credit.page} target="_blank" rel="noopener noreferrer">Photo by {credit.author}</a>, {credit.licenceUrl ? <a href={credit.licenceUrl} target="_blank" rel="noopener noreferrer">{credit.licence}</a> : credit.licence}, cropped and straightened by VOX.</> : hasProductPhoto(p.id) ? '' : 'The picture is a drawing, because no openly licensed photo has been found yet.'}
+          {credit ? <>{credit.note ? `Picture: ${credit.note.charAt(0).toLowerCase()}${credit.note.slice(1)}. ` : ''}<a href={credit.page} target="_blank" rel="noopener noreferrer">Photo by {credit.author}</a>, {credit.licenceUrl ? <a href={credit.licenceUrl} target="_blank" rel="noopener noreferrer">{credit.licence}</a> : credit.licence}, edited by VOX to show only the product.</> : hasProductPhoto(p.id) ? '' : 'The picture is a drawing, because no openly licensed photo has been found yet.'}
         </p>
       </section>
     </>

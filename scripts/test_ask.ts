@@ -1,4 +1,4 @@
-import { DUELS } from '../src/data/duels';
+import { DRIFT, SPOTLIGHT } from '../src/data/spotlight';
 import { IN_STOCK, NOT_LISTED, SOLD_OUT } from '../src/data/prices';
 import { NEWER } from '../src/data/newer';
 import assert from 'node:assert';
@@ -79,10 +79,11 @@ const tests: Record<string, () => void> = {
     const phones = SAMPLE_PRODUCTS.filter(p => p.category === 'Smartphones').map(p => p.id).sort();
     assert.deepEqual([...Object.keys(IN_STOCK), ...SOLD_OUT, ...NOT_LISTED].sort(), phones);
   },
-  'home page duels are real disagreements': () => DUELS.forEach(d => {
-    const [y, n] = [d.yes, d.no].map(x => reviewsAbout(d.id, d.topic).find(r => r.publication === x));
-    assert(y?.sentiment === 'positive' && n?.sentiment === 'negative' && y.url && n.url, d.id);
-  }),
+  'home page comments all come from real reviews': () => {
+    const all = [...DRIFT.flat(), ...SPOTLIGHT.flatMap(x => x.points.map(([pub, t]) => [x.id, pub, t] as const))];
+    all.forEach(([id, pub, t]) => assert(reviewsAbout(id, t).find(r => r.publication === pub)?.url, `${id} ${pub} ${t}`));
+    SPOTLIGHT.forEach(x => assert(x.points.some(([pub, t]) => reviewsAbout(x.id, t).find(r => r.publication === pub)!.sentiment === 'negative'), x.id));
+  },
   'every review is real': () => assert(SAMPLE_REVIEWS.every(r => r.publication && r.url)),
   'answers about products with real reviews never use unsourced lines': () => {
     SAMPLE_PRODUCTS.filter(p => reviewsOf(p.id).some(r => r.publication)).forEach(p => {

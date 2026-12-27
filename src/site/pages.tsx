@@ -10,7 +10,7 @@ import {
 import { joinList } from './ask';
 import { hasProductPhoto } from '../components/ProductImage';
 import { CHECKED } from '../data/prices';
-import { Duel } from './Duel';
+import { Drift, MotionButton, Spotlight } from './Spotlight';
 import { Stage } from './Stage';
 import { Opinion, ReportMistake } from './Opinion';
 import { photoCredit } from '../data/photos';
@@ -41,6 +41,7 @@ export const Home: React.FC = () => {
   return (
     <>
       <section className="hero">
+        <Drift />
         <div className="hero-say" onFocus={() => setTyping(true)} onBlur={() => setTyping(false)}>
           <h1>Understand the experience behind the rating.</h1>
           <AskBox id="home-ask" label="Tell VOX what you need" placeholder="Headphones for long flights" onAsk={q => go(askPath([q]))} />
@@ -49,7 +50,7 @@ export const Home: React.FC = () => {
             {EXAMPLES.map(q => <Link key={q} to={askPath([q])}>{q}</Link>)}
           </p>
         </div>
-        <Stage paused={typing} />
+        <div className="hero-show"><Stage paused={typing} /><MotionButton /></div>
       </section>
 
       <nav className="faces" aria-label="Browse by type">
@@ -61,7 +62,7 @@ export const Home: React.FC = () => {
         ))}
       </nav>
 
-      <Duel />
+      <Spotlight />
 
       <section className="sect">
         <h2 className="h2">New in</h2>

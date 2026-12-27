@@ -54,7 +54,7 @@ export const Stage: React.FC<{ paused: boolean }> = ({ paused }) => {
 
   return (
     <div
-      ref={box} className="stage" role="group" aria-roledescription="carousel" aria-label="Products on VOX"
+      ref={box} className="stage" data-stopped={stopped || undefined} role="group" aria-roledescription="carousel" aria-label="Products on VOX"
       onPointerEnter={e => e.pointerType === 'mouse' && setHeld(true)} onPointerLeave={() => setHeld(false)}
       onFocus={e => e.target.matches(':focus-visible') && setHeld(true)} onBlur={() => setHeld(false)}
     >

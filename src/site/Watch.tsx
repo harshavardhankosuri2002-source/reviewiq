@@ -24,7 +24,7 @@ export const Watch: React.FC<{ product: Product }> = ({ product: p }) => {
   return (
     <section className="sect">
       <h2 className="h2 watch-head">Watch before you buy</h2>
-      <p className="watch-note">Three videos on the whole product. They don’t count towards the dots.</p>
+      <p className="watch-note">Three videos on the whole product. They aren’t counted as reviews.</p>
       <ul className="watch">
         {videos.map((v, i) => (
           <li key={v.id}>

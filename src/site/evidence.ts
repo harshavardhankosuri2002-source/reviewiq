@@ -124,6 +124,19 @@ export function rank(products: Product[], topics: Topic[]): Product[] {
   );
 }
 
+/** The reviews of one topic as a single word, with a reviewer's point that explains it. */
+export interface Verdict { word: 'Loved' | 'Good' | 'Mixed' | 'Weak'; say: string; from: Review }
+export function verdict(productId: string, topic: Topic): Verdict | null {
+  const rs = reviewsAbout(productId, topic);
+  if (!rs.length) return null;
+  const good = rs.reduce((n, r) => n + (r.sentiment === 'positive' ? 1 : r.sentiment === 'mixed' ? 0.5 : 0), 0) / rs.length;
+  // "Loved" needs at least two reviewers, all of them happy
+  const word = good === 1 && rs.length > 1 ? 'Loved' : good >= 0.7 ? 'Good' : good >= 0.45 ? 'Mixed' : 'Weak';
+  const first = (...kinds: string[]) => kinds.map(k => rs.find(r => r.sentiment === k)).find(Boolean) || rs[0];
+  const from = word === 'Weak' ? first('negative', 'mixed') : word === 'Mixed' ? first('mixed', 'negative') : first('positive', 'mixed');
+  return { word, say: (from.takes?.find(t => t.topic === topic)?.text || from.originalText).replace(/\.$/, ''), from };
+}
+
 export const countLabel = (list: Review[]): string =>
   list.length === 0 ? 'No reviews yet' : `${positives(list)} of ${list.length} positive`;
 

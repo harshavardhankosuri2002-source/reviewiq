@@ -5,9 +5,10 @@ import { getProduct } from './site/evidence';
 import { ListDialog } from './site/ListDialog';
 import { Ask } from './site/Chat';
 import { Footer, Header, Site, Tray } from './site/ui';
-import { Compare, Credits, Home, HowItWorks, NotFound, ProductPage, Products, Saved } from './site/pages';
+import { Compare } from './site/Compare';
+import { Credits, Home, HowItWorks, NotFound, ProductPage, Products, Saved } from './site/pages';
 
-const MAX_PICKS = 3;
+const MAX_PICKS = 4;
 
 const readIds = (key: string): string[] => {
   try {
@@ -47,14 +48,20 @@ const modernise = (path: string): string => {
   return path.replace(/^(\/product\/[^/?]+)\/(reviews|calculation)/, '$1');
 };
 
+/** Up to four products of one kind. A phone beside a laptop tells no one anything. */
+const oneKind = (ids: string[]): string[] => {
+  const kind = getProduct(ids[0])?.category;
+  return [...new Set(ids)].filter(id => getProduct(id)?.category === kind).slice(0, MAX_PICKS);
+};
+
 export const App: React.FC = () => {
   const [path, setPath] = useState(() => modernise(here()));
   const [user, setUser] = useState<UserProfile>(() => getCurrentUser());
   const [saved, setSaved] = useState<string[]>(() => readIds(getSavedProductsStorageKey(user.id)));
   const [picks, setPicksState] = useState<string[]>(() => {
     const linked = new URLSearchParams(window.location.search).get('ids');
-    if (linked && window.location.pathname === '/compare') return linked.split(',').filter(id => getProduct(id)).slice(0, MAX_PICKS);
-    return readPicks(getComparisonStorageKey(user.id));
+    if (linked && window.location.pathname === '/compare') return oneKind(linked.split(',').filter(id => getProduct(id)));
+    return oneKind(readPicks(getComparisonStorageKey(user.id)));
   });
   const [modal, setModal] = useState<'profile' | null>(null);
 
@@ -103,8 +110,8 @@ export const App: React.FC = () => {
     () => ({
       go, path, saved, picks,
       toggleSaved: (id: string) => setSaved(s => (s.includes(id) ? s.filter(x => x !== id) : [...s, id])),
-      togglePick: (id: string) => setPicksState(s => (s.includes(id) ? s.filter(x => x !== id) : [...s, id].slice(-MAX_PICKS))),
-      setPicks: setPicksState,
+      togglePick: (id: string) => setPicksState(s => (s.includes(id) ? s.filter(x => x !== id) : getProduct(s[0])?.category === getProduct(id)?.category ? [...s, id].slice(-MAX_PICKS) : [id])),
+      setPicks: (ids: string[]) => setPicksState(oneKind(ids)),
     }),
     [go, path, saved, picks]
   );

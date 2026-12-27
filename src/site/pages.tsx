@@ -3,10 +3,7 @@ import { Product, ReviewSentiment } from '../types';
 import { SAMPLE_PRODUCTS, SAMPLE_REVIEWS, SHOPPER_PERSONAS } from '../data/mockData';
 import { formatINR } from '../utils/currency';
 import { priceOf, searchScore } from '../utils/search';
-import {
-  CATEGORIES, CATEGORY_TOPICS, TOPICS, Topic, categoryLabel, catchPoints, countLabel, getProduct, isPublished, loved, lovedPoints,
-  buyableFirst, gone, newerThan, positives, priceNote, rank, reviewsAbout, reviewsOf, score, splitOn, theCatch, 
-} from './evidence';
+import { CATEGORIES, CATEGORY_TOPICS, TOPICS, Topic, categoryLabel, catchPoints, countLabel, getProduct, isPublished, loved, lovedPoints, buyableFirst, gone, newerThan, positives, rank, reviewsAbout, reviewsOf, score, splitOn, theCatch, verdict } from './evidence';
 import { joinList } from './ask';
 import { hasProductPhoto } from '../components/ProductImage';
 import { Browse } from './Browse';
@@ -14,15 +11,15 @@ import { NewIn } from './NewIn';
 import { Voices } from './Voices';
 import { Watch } from './Watch';
 import { Opening, Prices, SpecTiles } from './Buying';
-import { Beside, FullSpecs, specValue, useSheets } from './Sheet';
+import { Beside, FullSpecs } from './Sheet';
+import { Word } from './Compare';
 import { tintOf } from '../data/tints';
 import { VIDEOS } from '../data/videos';
-import { TileImage } from '../components/ProductImage';
 import { Drift, MotionButton, Spotlight } from './Spotlight';
 import { Stage } from './Stage';
 import { Opinion, ReportMistake } from './Opinion';
 import { photoCredit } from '../data/photos';
-import { AskBox, Dot, DotButtons, Legend, Link, Photo, PickButton, ProductRow, ProductTile, Reader, SaveButton, SourceLink, usePageTitle, useSite } from './ui';
+import { AskBox, Dot, Legend, Link, Photo, ProductRow, ProductTile, SourceLink, usePageTitle, useSite } from './ui';
 
 const PAGE = 12;
 /** What people can still buy, then real reviews, then products with a photo, then the most reviewed. */
@@ -309,17 +306,18 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
           <h2 className="h2">Topic by topic</h2>
           <ul className="topics">
             {topics.map(t => {
-              const rs = reviewsAbout(p.id, t);
+              const rs = reviewsAbout(p.id, t), v = verdict(p.id, t)!;
               return (
                 <li key={t}>
                   <h3>{TOPICS[t].label}</h3>
-                  <DotButtons reviews={rs} selected={sel} onSelect={id => { setSel(id); says.current?.scrollIntoView({ behavior: 'smooth' }); }} name={`${p.name}, ${TOPICS[t].label}`} />
+                  <Word v={v} />
+                  <p>{v.say}. <button type="button" onClick={() => { setSel(v.from.id); says.current?.scrollIntoView({ behavior: 'smooth' }); }} aria-label={`Read the ${v.from.publication} review`}>{v.from.publication}</button></p>
                   <span>{countLabel(rs)}</span>
                 </li>
               );
             })}
           </ul>
-          <p className="muted pad">Tap a dot to read that review.{quiet.length > 0 && ` No one mentions ${joinList(quiet.map(t => TOPICS[t].inline), 'or')}.`}</p>
+          <p className="muted pad">Tap a name to read that review.{quiet.length > 0 && ` No one mentions ${joinList(quiet.map(t => TOPICS[t].inline), 'or')}.`}</p>
         </section>
       )}
 
@@ -356,131 +354,13 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
   );
 };
 
-/* ============================== COMPARE ============================== */
-export const Compare: React.FC = () => {
-  usePageTitle('Compare');
-  const { picks, setPicks, togglePick, go } = useSite();
-  const [sel, setSel] = useState<string | null>(null);
-  const [onlyDiff, setOnlyDiff] = useState(false);
-  const items = picks.map(getProduct).filter(Boolean) as Product[];
-  const sheets = useSheets(items.map(p => p.id));
-  const add = (
-    <div className="adder">
-      <label htmlFor="add">Add a product</label>
-      <select id="add" value="" onChange={e => e.target.value && togglePick(e.target.value)}>
-        <option value="">Choose</option>
-        {CATEGORIES.map(c => (
-          <optgroup key={c} label={categoryLabel(c)}>
-            {SAMPLE_PRODUCTS.filter(p => p.category === c && !picks.includes(p.id)).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </optgroup>
-        ))}
-      </select>
-    </div>
-  );
-
-  if (!items.length)
-    return (
-      <section className="sect first">
-        <h1 className="h1">Compare</h1>
-        <div className="empty">
-          <p>Pick two or three products to see them side by side.</p>
-          {add}
-          <button type="button" className="btn green" onClick={() => setPicks(['iphone-17', 'pixel-10a'])}>Try iPhone 17 against Pixel 10a</button>
-        </div>
-      </section>
-    );
-
-  const cats = [...new Set(items.map(p => p.category))];
-  const topics = CATEGORY_TOPICS[cats[0]].filter(t => cats.every(c => CATEGORY_TOPICS[c].includes(t)) && items.some(p => reviewsAbout(p.id, t).length));
-  const at = (id: string, group: string, name: string) => sheets[id]?.groups.find(g => g[0] === group)?.[1].find(r => r[0] === name)?.[1];
-  // Every group and spec that any of them has, in the order of the sheets. The price is already at the top.
-  const groups = [...new Set(items.flatMap(p => (sheets[p.id]?.groups || []).map(g => g[0])))].map(g => {
-    const names = [...new Set(items.flatMap(p => (sheets[p.id]?.groups.find(x => x[0] === g)?.[1] || []).map(r => r[0])))].filter(n => !['Brand', 'Model', 'Price in India'].includes(n));
-    return { g, names, differ: names.filter(n => new Set(items.map(p => at(p.id, g, n))).size > 1) };
-  });
-  const loading = items.some(p => sheets[p.id] === undefined);
-  const every = items.flatMap(p => reviewsOf(p.id));
-  // Name a leader only when every product has been reviewed on the topic and the leader has more than one review
-  const leads = topics
-    .filter(t => items.every(p => reviewsAbout(p.id, t).length))
-    .map(t => {
-      const o = [...items].sort((a, b) => score(reviewsAbout(b.id, t)) - score(reviewsAbout(a.id, t)));
-      const clear = o.length > 1 && score(reviewsAbout(o[0].id, t)) - score(reviewsAbout(o[1].id, t)) >= 0.1;
-      return clear && reviewsAbout(o[0].id, t).length > 1 ? { t, id: o[0].id } : null;
-    })
-    .filter(Boolean) as { t: Topic; id: string }[];
-  const cheapest = [...items].sort((a, b) => priceOf(a) - priceOf(b))[0];
-
-  return (
-    <section className="sect first">
-      <h1 className="h1">{items.length > 1 ? items.map(p => p.name).join(' or ') + '?' : 'Add one more'}</h1>
-      {items.length > 1 && (
-        <p className="lede">
-          {items.map(p => {
-            const wins = leads.filter(l => l.id === p.id).map(l => TOPICS[l.t].inline);
-            const good = [...(wins.length ? [`better reviews on ${joinList(wins)}`] : []), ...(p === cheapest && priceOf(p) < Math.max(...items.map(priceOf)) ? ['the lower price'] : [])];
-            return good.length ? <span key={p.id}><strong>{p.name}</strong> has {joinList(good)}. </span> : null;
-          })}
-          {!leads.length && 'The reviews don’t separate them, so go by specs and price.'}
-        </p>
-      )}
-      {items.length > 1 && groups.some(g => g.differ.length < g.names.length) && (
-        <label className="check top"><input type="checkbox" checked={onlyDiff} onChange={e => setOnlyDiff(e.target.checked)} /> Only show specs that differ</label>
-      )}
-      <div className="scroll">
-        <table className="cmp">
-          <thead>
-            <tr>
-              <th scope="col"><span className="sr">Feature</span></th>
-              {items.map(p => (
-                <th scope="col" key={p.id}>
-                  <Photo product={p} />
-                  <Link to={`/product/${p.id}`} className="cmp-name">{p.name}</Link>
-                  <span className="price">{formatINR(p.priceMSRP)}<span className="muted note">{priceNote(p)}</span></span>
-                  <button type="button" className="linkish" onClick={() => togglePick(p.id)} aria-label={`Remove ${p.name}`}>Remove</button>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            <tr><th scope="row">All reviews</th>{items.map(p => <td key={p.id}><DotButtons reviews={reviewsOf(p.id)} selected={sel} onSelect={setSel} name={p.name} />{countLabel(reviewsOf(p.id))}</td>)}</tr>
-            {topics.map(t => (
-              <tr key={t}>
-                <th scope="row">{TOPICS[t].label}</th>
-                {items.map(p => {
-                  const rs = reviewsAbout(p.id, t);
-                  return <td key={p.id}>{rs.length ? <DotButtons reviews={rs} selected={sel} onSelect={setSel} name={`${p.name}, ${TOPICS[t].label}`} /> : <span className="muted">No reviews</span>}</td>;
-                })}
-              </tr>
-            ))}
-            <tr><th scope="row">Loved</th>{items.map(p => <td key={p.id}>{loved(p)}</td>)}</tr>
-            <tr><th scope="row">The catch</th>{items.map(p => <td key={p.id}>{theCatch(p)}</td>)}</tr>
-            {!loading && groups.map(({ g, names, differ }) => {
-              const show = onlyDiff && items.length > 1 ? differ : names;
-              return show.length > 0 && (
-                <React.Fragment key={g}>
-                  <tr className="cmp-group"><th scope="rowgroup" colSpan={items.length + 1}>{g}</th></tr>
-                  {show.map(n => <tr key={n}><th scope="row">{n}</th>{items.map(p => { const v = at(p.id, g, n); return <td key={p.id}>{v ? specValue(p, v) : <span className="muted">Not confirmed</span>}</td>; })}</tr>)}
-                </React.Fragment>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      {sel && <div className="under"><Reader reviews={every} selected={sel} onSelect={setSel} showProduct /></div>}
-      <div className="cmp-foot">
-        {items.length < 3 && add}
-        <button type="button" className="btn line" onClick={() => go(askPath([items.map(p => p.name).join(' vs ')]))}>Ask VOX to choose</button>
-      </div>
-    </section>
-  );
-};
-
 /* ============================== SAVED ============================== */
 export const Saved: React.FC<{ userName: string; isGuest: boolean; onProfile: () => void }> = ({ userName, isGuest, onProfile }) => {
   usePageTitle('Saved');
   const { saved, setPicks, go } = useSite();
   const items = saved.map(getProduct).filter(Boolean) as Product[];
+  // The first kind with two or more saved, since only like is compared with like
+  const same = CATEGORIES.map(c => items.filter(p => p.category === c).slice(0, 4)).find(l => l.length > 1) || [];
   return (
     <section className="sect first">
       <h1 className="h1">Saved</h1>
@@ -491,9 +371,9 @@ export const Saved: React.FC<{ userName: string; isGuest: boolean; onProfile: ()
       {items.length ? (
         <>
           <ul className="rows">{items.map(p => <ProductRow key={p.id} product={p} />)}</ul>
-          {items.length > 1 && (
-            <button type="button" className="btn green" onClick={() => { setPicks(items.slice(0, 3).map(p => p.id)); go('/compare'); }}>
-              Compare {items.length > 3 ? 'the first three' : items.length === 2 ? 'both' : 'all three'}
+          {same.length > 1 && (
+            <button type="button" className="btn green" onClick={() => { setPicks(same.map(p => p.id)); go('/compare'); }}>
+              Compare {same.length} saved {categoryLabel(same[0].category).toLowerCase()}
             </button>
           )}
         </>

@@ -60,7 +60,7 @@ export const FullSpecs: React.FC<{ product: Product }> = ({ product: p }) => {
   );
 };
 
-type Row = [label: string, value: (f: Facts, p: Product) => string | undefined, tag?: string, measure?: (f: Facts, p: Product) => number | undefined];
+export type Row = [label: string, value: (f: Facts, p: Product) => string | undefined, tag?: string, measure?: (f: Facts, p: Product) => number | undefined];
 const inches = (f: Facts) => (f.screen ? `${f.screen}″` : undefined);
 const people = (p: Product) => { const r = reviewsOf(p.id); return r.length ? `${positives(r)} of ${r.length} positive` : 'No reviews yet'; };
 const PRICE: Row = ['Price', (_, p) => priceText(p), 'Cheapest', (_, p) => -priceOf(p)];
@@ -68,7 +68,7 @@ const REVIEWS: Row = ['Reviewers', (_, p) => people(p)];
 const WEIGHT: Row = ['Weight', f => f.weight, 'Lightest', f => (f.g ? -f.g : undefined)];
 const SIZE: Row = ['Size', f => f.size, 'Thinnest', f => (f.d ? -f.d[2] : undefined)];
 const SCREEN: Row = ['Screen', inches, 'Biggest', f => f.screen];
-const ROWS: Record<string, Row[]> = {
+export const ROWS: Record<string, Row[]> = {
   Smartphones: [PRICE, REVIEWS, WEIGHT, SIZE, SCREEN, ['Main camera', f => f.camera], ['Battery', f => f.battery], ['Chip', f => f.chip], ['Memory', f => f.memory], ['Storage', f => f.storage], ['Water rating', f => f.water], ['Colours', f => f.colours]],
   Tablets: [PRICE, REVIEWS, WEIGHT, SIZE, SCREEN, ['Battery', f => f.battery], ['Chip', f => f.chip], ['Memory', f => f.memory], ['Storage', f => f.storage], ['Colours', f => f.colours]],
   Laptops: [PRICE, REVIEWS, WEIGHT, SIZE, SCREEN, ['Battery', f => f.battery], ['Chip', f => f.chip], ['Memory', f => f.memory], ['Storage', f => f.storage], ['Graphics', f => f.graphics]],

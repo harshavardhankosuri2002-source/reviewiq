@@ -30,7 +30,7 @@ export function specTiles(specs: Record<string, string | undefined>): SpecTile[]
       const upTo = /^up to/i.test(m[0]);
       const after = raw.slice(m.index! + m[0].length).replace(/^ ?\([\d.]+ lbs\)/, '');
       let rest = tidy(raw.slice(0, m.index) + after);
-      if (key === 'weight' && !/^(?:for|each|per earbud|case|without|tablet|with silicone|wi-fi)/i.test(rest)) rest = ''; // the rest is only praise
+      if (key === 'weight' && !/^(?:for|or\b|each|per earbud|case|without|with |tablet|with silicone|wi-fi)/i.test(rest)) rest = ''; // the rest is only praise
       const charging: RegExpMatchArray | null | false = key === 'battery' && rest.match(/^(\d+W) charging$/i);
       out.push({ key, label: upTo ? `${label}, up to` : label, big: `${m[1]}${unit === '″' || unit === 'MP' ? '' : ' '}${unit}`, rest: charging ? '' : inches(rest), number: true });
       if (charging) out.push({ key: 'charging', label: 'Charging', big: charging[1], rest: '', number: true });

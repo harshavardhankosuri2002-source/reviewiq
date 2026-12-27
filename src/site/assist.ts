@@ -7,6 +7,7 @@ import { SAMPLE_PRODUCTS } from '../data/mockData';
 import { findMentionedProduct, priceOf } from '../utils/search';
 import { CATEGORY_TOPICS, TOPICS, TOPIC_KEYS, Topic, buyableFirst, gone, isPublished, newerThan, positives, priceNote, rank, reviewsAbout, reviewsOf, shops } from './evidence';
 import { CHECKED } from '../data/prices';
+import { FACTS } from '../data/facts';
 import { WARRANTY } from '../data/warranty';
 
 export { CATEGORIES, TOPIC_KEYS } from './evidence';
@@ -16,7 +17,8 @@ const has = (list: string[], p: Product) => p.brand.split(' / ').some(b => list.
 const price = (p: Product) => p.priceMSRP;
 
 function facts(p: Product, only?: Topic[]) {
-  const specs = Object.fromEntries(Object.entries(p.specsSummary).filter(([, v]) => v));
+  const { size, colours, water, memory, storage, worksWith } = FACTS[p.id] || {};
+  const specs = Object.fromEntries(Object.entries({ size, colours, water_rating: water, memory, storage, works_with: worksWith, ...p.specsSummary }).filter(([, v]) => v));
   const newer = newerThan(p);
   const base = { name: p.name, price: price(p), price_is: priceNote(p), ...(shops(p).some(x => x.price) ? { prices_by_shop: shops(p).map(x => x.price ? `${x.name} ${x.price}, seen ${x.seen}${x.only ? `, ${x.only}` : ''}` : `${x.name}: ${x.missing}`) } : {}), ...(gone(p) ? { availability: `${gone(p)} when checked on ${CHECKED}. Another shop may have it.` } : {}), released: p.releaseYear, ...(newer ? { newer_model_to_mention: `${newer.name}, ${newer.releaseYear}, ${price(newer)}` } : {}), specs };
   if (!isPublished(p.id)) return { ...base, reviews: 'VOX has no real reviews of this yet. Say so, and do not recommend it.' };

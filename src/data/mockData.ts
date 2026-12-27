@@ -1,3 +1,4 @@
+import { FACTS } from './facts';
 import { AT_AMAZON, AT_FLIPKART, AT_MAKER, FLIPKART_NONE, FLIPKART_OUT, VERSION } from './prices';
 import { PUBLISHED_PRODUCTS, PUBLISHED_REVIEWS } from './published';
 import { Product, Review, QAItem } from '../types';
@@ -3881,8 +3882,15 @@ export const SAMPLE_PRODUCTS: Product[] = [...PUBLISHED_PRODUCTS, ...CORE_PRODUC
   const live = ([['Flipkart', AT_FLIPKART], ['Amazon', AT_AMAZON], [`${p.brand}’s own store`, AT_MAKER]] as const)
     .flatMap(([shop, list]) => (list[p.id] ? [{ shop, q: list[p.id], n: Number(list[p.id][0].replace(/\D/g, '')) }] : []))
     .sort((a, b) => a.n - b.n)[0];
+  // Weight and battery size come from the full spec sheet, so the page never says two different things
+  const f = FACTS[p.id] || {};
+  const { weight, battery } = p.specsSummary;
+  const size = f.battery?.match(/^[\d,.]+ (?:mAh|Wh)$/)?.[0];
+  const cell = !size ? battery || f.battery || '' : !battery ? size
+    : /^[\d,.]+ ?(?:mAh|Wh)/.test(battery) ? battery.replace(/^[\d,.]+ ?(?:mAh|Wh)/, size) : /^\d+W/.test(battery) ? `${size}, ${battery}` : battery;
   return {
     ...p,
+    specsSummary: { ...p.specsSummary, battery: cell, weight: f.weight || weight },
     handTyped: !p.priceNote,
     ...(live ? { priceMSRP: live.q[0], priceNote: ['New on ' + live.shop, live.q[1], VERSION[p.id]].filter(Boolean).join(', '), stock: 'in' as const }
       : FLIPKART_OUT[p.id] ? { priceNote: `Rough guide. Out of stock on Flipkart, ${FLIPKART_OUT[p.id]}`, stock: 'out' as const }

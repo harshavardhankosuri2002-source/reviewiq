@@ -2686,7 +2686,7 @@ export const EXTENDED_PRODUCTS: Product[] = [
     specsSummary: {
           "display": "45mm Actua AMOLED Display, 1-2000 nits, custom 3D Corning Gorilla Glass 5",
           "chipset": "Qualcomm SW5100 with Cortex M33 co-processor & 2GB SDRAM",
-          "battery": "307 mAh (up to 24 hours with Always-On / 36 hours in Battery Saver)",
+          "battery": "420 mAh (up to 24 hours with Always-On / 36 hours in Battery Saver)",
           "weight": "37g (aluminum case)",
           "sensors": "Fitbit Daily Readiness & Cardio Load, cEDA continuous stress sensor, SpO2, ECG, Loss of Pulse detection"
     },

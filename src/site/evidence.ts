@@ -203,8 +203,3 @@ export function shops(p: Product): ShopCard[] {
   }));
 }
 
-/** Products to weigh this one against: same category, closest in price. */
-export const similarTo = (p: Product, n = 3): Product[] =>
-  SAMPLE_PRODUCTS.filter(x => x.category === p.category && x.id !== p.id && !gone(x))
-    .sort((a, b) => Math.abs(priceOf(a) - priceOf(p)) - Math.abs(priceOf(b) - priceOf(p)))
-    .slice(0, n);

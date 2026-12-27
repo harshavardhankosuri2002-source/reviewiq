@@ -5,7 +5,7 @@ import { formatINR } from '../utils/currency';
 import { priceOf, searchScore } from '../utils/search';
 import {
   CATEGORIES, CATEGORY_TOPICS, TOPICS, Topic, categoryLabel, catchPoints, countLabel, getProduct, isPublished, loved, lovedPoints,
-  buyableFirst, gone, newerThan, positives, priceNote, rank, reviewsAbout, reviewsOf, score, similarTo, splitOn, theCatch, 
+  buyableFirst, gone, newerThan, positives, priceNote, rank, reviewsAbout, reviewsOf, score, splitOn, theCatch, 
 } from './evidence';
 import { joinList } from './ask';
 import { hasProductPhoto } from '../components/ProductImage';
@@ -13,7 +13,7 @@ import { Browse } from './Browse';
 import { NewIn } from './NewIn';
 import { Voices } from './Voices';
 import { Opening, Prices, SpecTiles } from './Buying';
-import { specName } from './specs';
+import { Beside, FullSpecs, specValue, useSheets } from './Sheet';
 import { tintOf } from '../data/tints';
 import { TileImage } from '../components/ProductImage';
 import { Drift, MotionButton, Spotlight } from './Spotlight';
@@ -334,25 +334,13 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
         <h2 className="h2">Specs</h2>
         {p.handTyped && <p className="muted pad">Typed in by hand, so check anything you rely on with the maker.</p>}
         <SpecTiles product={p} />
+        <FullSpecs key={p.id} product={p} />
         <a className="more" href={p.officialUrl} target="_blank" rel="noopener noreferrer">See it on the maker’s site</a>
       </section>
 
-      <Opinion kind="product" id={p.id} topics={CATEGORY_TOPICS[p.category]} />
+      <Beside key={`beside-${p.id}`} product={p} />
 
-      <section className="sect">
-        <h2 className="h2">Close in price</h2>
-        <ul className="near">
-          {similarTo(p).map(x => (
-            <li key={x.id}>
-              <Link className="near-pic" style={{ background: tintOf(x.id) }} to={`/product/${x.id}`} tabIndex={-1} aria-hidden="true"><TileImage product={x} /></Link>
-              <h3><Link to={`/product/${x.id}`}>{x.name}</Link></h3>
-              <span className="price">{formatINR(x.priceMSRP)}</span>
-              <span className="minidots" role="img" aria-label={countLabel(reviewsOf(x.id))}>{reviewsOf(x.id).map(r => <Dot key={r.id} s={r.sentiment} />)}</span>
-              <button type="button" className="btn line" onClick={() => { setPicks([p.id, x.id]); go('/compare'); }}>Compare these two</button>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <Opinion kind="product" id={p.id} topics={CATEGORY_TOPICS[p.category]} />
 
       <section className="page-end">
         <ReportMistake id={p.id} />
@@ -371,6 +359,7 @@ export const Compare: React.FC = () => {
   const [sel, setSel] = useState<string | null>(null);
   const [onlyDiff, setOnlyDiff] = useState(false);
   const items = picks.map(getProduct).filter(Boolean) as Product[];
+  const sheets = useSheets(items.map(p => p.id));
   const add = (
     <div className="adder">
       <label htmlFor="add">Add a product</label>
@@ -399,8 +388,13 @@ export const Compare: React.FC = () => {
 
   const cats = [...new Set(items.map(p => p.category))];
   const topics = CATEGORY_TOPICS[cats[0]].filter(t => cats.every(c => CATEGORY_TOPICS[c].includes(t)) && items.some(p => reviewsAbout(p.id, t).length));
-  const specKeys = [...new Set(items.flatMap(p => Object.keys(p.specsSummary).filter(k => p.specsSummary[k])))];
-  const same = (k: string) => items.every(p => p.specsSummary[k] === items[0].specsSummary[k]);
+  const at = (id: string, group: string, name: string) => sheets[id]?.groups.find(g => g[0] === group)?.[1].find(r => r[0] === name)?.[1];
+  // Every group and spec that any of them has, in the order of the sheets. The price is already at the top.
+  const groups = [...new Set(items.flatMap(p => (sheets[p.id]?.groups || []).map(g => g[0])))].map(g => {
+    const names = [...new Set(items.flatMap(p => (sheets[p.id]?.groups.find(x => x[0] === g)?.[1] || []).map(r => r[0])))].filter(n => !['Brand', 'Model', 'Price in India'].includes(n));
+    return { g, names, differ: names.filter(n => new Set(items.map(p => at(p.id, g, n))).size > 1) };
+  });
+  const loading = items.some(p => sheets[p.id] === undefined);
   const every = items.flatMap(p => reviewsOf(p.id));
   // Name a leader only when every product has been reviewed on the topic and the leader has more than one review
   const leads = topics
@@ -425,6 +419,9 @@ export const Compare: React.FC = () => {
           })}
           {!leads.length && 'The reviews don’t separate them, so go by specs and price.'}
         </p>
+      )}
+      {items.length > 1 && groups.some(g => g.differ.length < g.names.length) && (
+        <label className="check top"><input type="checkbox" checked={onlyDiff} onChange={e => setOnlyDiff(e.target.checked)} /> Only show specs that differ</label>
       )}
       <div className="scroll">
         <table className="cmp">
@@ -454,18 +451,21 @@ export const Compare: React.FC = () => {
             ))}
             <tr><th scope="row">Loved</th>{items.map(p => <td key={p.id}>{loved(p)}</td>)}</tr>
             <tr><th scope="row">The catch</th>{items.map(p => <td key={p.id}>{theCatch(p)}</td>)}</tr>
-            {specKeys.filter(k => !onlyDiff || !same(k)).map(k => (
-              <tr key={k}><th scope="row">{specName(k)}</th>{items.map(p => <td key={p.id}>{p.specsSummary[k] || <span className="muted">Not listed</span>}</td>)}</tr>
-            ))}
+            {!loading && groups.map(({ g, names, differ }) => {
+              const show = onlyDiff && items.length > 1 ? differ : names;
+              return show.length > 0 && (
+                <React.Fragment key={g}>
+                  <tr className="cmp-group"><th scope="rowgroup" colSpan={items.length + 1}>{g}</th></tr>
+                  {show.map(n => <tr key={n}><th scope="row">{n}</th>{items.map(p => { const v = at(p.id, g, n); return <td key={p.id}>{v ? specValue(p, v) : <span className="muted">Not confirmed</span>}</td>; })}</tr>)}
+                </React.Fragment>
+              );
+            })}
           </tbody>
         </table>
       </div>
       {sel && <div className="under"><Reader reviews={every} selected={sel} onSelect={setSel} showProduct /></div>}
       <div className="cmp-foot">
         {items.length < 3 && add}
-        {specKeys.some(same) && items.length > 1 && (
-          <label className="check"><input type="checkbox" checked={onlyDiff} onChange={e => setOnlyDiff(e.target.checked)} /> Only show specs that differ</label>
-        )}
         <button type="button" className="btn line" onClick={() => go(askPath([items.map(p => p.name).join(' vs ')]))}>Ask VOX to choose</button>
       </div>
     </section>

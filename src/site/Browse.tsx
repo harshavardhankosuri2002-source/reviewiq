@@ -47,7 +47,7 @@ export const Browse: React.FC = () => {
       <div className="browse-card" style={{ background: TINT[c] || tintOf(p.id) }}>
         <Link key={p.id} className="browse-pic browse-in" to={`/product/${p.id}`} tabIndex={-1} aria-hidden="true"><TileImage product={p} large /></Link>
         <div className="browse-text">
-          <h3><Link to={`/product/${p.id}`}>{p.name.replace(/^Apple /, '')}</Link></h3>
+          <h3><Link to={`/product/${p.id}`}>{p.name.replace(/^Apple (?!Watch)/, '')}</Link></h3>
           <span className="price">{formatINR(p.priceMSRP)}</span>
           <span className="minidots" aria-hidden="true">{all.map(r => <Dot key={r.id} s={r.sentiment} size={14} />)}</span>
           <span>{countLabel(all)}</span>

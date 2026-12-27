@@ -234,7 +234,7 @@ export const ProductTile: React.FC<{ product: Product }> = ({ product: p }) => {
         <span className="tile-pic"><TileImage product={p} /></span>
         {gone(p) && <span className="tile-gone">{gone(p)}</span>}
         <span className="tile-text">
-          <strong>{p.name.replace(/^(Apple|Samsung|Google|Microsoft) /, '')}</strong>
+          <strong>{p.name.replace(/^(Apple (?!Watch)|Samsung |Google |Microsoft )/, '')}</strong>
           <span className="tile-row"><span>{formatINR(p.priceMSRP)}</span>{dots}</span>
         </span>
       </button>

@@ -546,7 +546,7 @@ const CORE_PRODUCTS: Product[] = [
     specsSummary: {
       display: '6.6" Super AMOLED, 120Hz, Gorilla Glass Victus+, 1000 nits',
       chipset: 'Exynos 1480 with AMD Xclipse 530 GPU',
-      battery: '5,000 mAh (25W wired, multi-day battery)',
+      battery: '5,000 mAh (25W wired)',
       camera: '50MP Main OIS + 12MP Ultra-wide + 5MP Macro',
       weight: '213g',
     },
@@ -1362,7 +1362,7 @@ const CORE_PRODUCTS: Product[] = [
     specsSummary: {
       display: '6.7" Flexible AMOLED, 30-120Hz, 1300 nits, symmetric slim borders',
       chipset: 'Dimensity 7200 Pro custom 4nm chip',
-      battery: '5,000 mAh (45W wired, multi-day battery)',
+      battery: '5,000 mAh (45W wired)',
       camera: 'Dual 50MP Main OIS + 50MP Ultra-wide',
       weight: '190g',
     },
@@ -1582,7 +1582,7 @@ const CORE_PRODUCTS: Product[] = [
     retailerName: 'Realme Store (India)',
     category: 'Smartphones',
     specsSummary: {
-      display: '6.78" 1.5K 8T LTPO AMOLED, 1-120Hz, 6000 nits record peak brightness',
+      display: '6.78" 1.5K 8T LTPO AMOLED, 1-120Hz, 6000 nits peak',
       chipset: 'Snapdragon 8s Gen 3 (4nm) + 10,014mm² Dual VC Cooling',
       battery: '5,500 mAh (120W SuperVOOC wired)',
       camera: '50MP Sony LYT-808 OIS + 50MP 2x Telephoto + 8MP Ultra-wide',
@@ -1734,7 +1734,7 @@ const CORE_PRODUCTS: Product[] = [
     specsSummary: {
       battery: '24 hrs (standard) / 18 hrs (Immersive Audio)',
       weight: '253g',
-      anc: 'CustomTune World-Class ANC + Aware Mode',
+      anc: 'CustomTune ANC + Aware Mode',
       driver: 'Custom Bose High-Excursion Transducers',
       connectivity: 'Bluetooth 5.3, Snapdragon Sound, aptX Adaptive',
     },

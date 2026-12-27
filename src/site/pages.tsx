@@ -5,7 +5,7 @@ import { formatINR } from '../utils/currency';
 import { priceOf, searchScore } from '../utils/search';
 import {
   CATEGORIES, CATEGORY_TOPICS, TOPICS, Topic, categoryLabel, catchPoints, countLabel, getProduct, isPublished, loved, lovedPoints,
-  buyableFirst, gone, newerThan, priceNote, rank, reviewsAbout, reviewsOf, score, shops, similarTo, splitOn, theCatch, topicsOf,
+  buyableFirst, gone, newerThan, priceNote, rank, reviewsAbout, reviewsOf, score, shops, similarTo, splitOn, theCatch, 
 } from './evidence';
 import { joinList } from './ask';
 import { hasProductPhoto } from '../components/ProductImage';
@@ -19,7 +19,7 @@ import { Drift, MotionButton, Spotlight } from './Spotlight';
 import { Stage } from './Stage';
 import { Opinion, ReportMistake } from './Opinion';
 import { photoCredit } from '../data/photos';
-import { AskBox, Dot, DotButtons, Legend, Link, Photo, PickButton, ProductRow, ProductTile, Reader, SaveButton, SourceLink, Takes, reviewMeta, usePageTitle, useSite } from './ui';
+import { AskBox, Dot, DotButtons, Legend, Link, Photo, PickButton, ProductRow, ProductTile, Reader, SaveButton, SourceLink, usePageTitle, useSite } from './ui';
 
 const PAGE = 12;
 /** What people can still buy, then real reviews, then products with a photo, then the most reviewed. */
@@ -265,11 +265,8 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
   const { go, setPicks } = useSite();
   const all = reviewsOf(p.id);
   const [sel, setSel] = useState<string | null>(null);
-  const [topic, setTopic] = useState<Topic | ''>('');
-  const [mood, setMood] = useState<ReviewSentiment | ''>('');
   const topics = CATEGORY_TOPICS[p.category].filter(t => reviewsAbout(p.id, t).length);
   const quiet = CATEGORY_TOPICS[p.category].filter(t => !reviewsAbout(p.id, t).length);
-  const list = all.filter(r => (!topic || topicsOf(r).includes(topic)) && (!mood || r.sentiment === mood));
   const credit = photoCredit(p.id);
   const split = splitOn(p.id);
   const newer = newerThan(p);
@@ -283,8 +280,7 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
             <h1 className="h1">{p.name}</h1>
             <span className="price">{formatINR(p.priceMSRP)}<span className="muted note">{priceNote(p)}</span></span>
             <span className="shops">Today’s price: {shops(p).map(s => <a key={s.name} href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a>)}</span>
-            <DotButtons reviews={all} selected={sel ?? all[0]?.id} onSelect={setSel} name={p.name} />
-            <span>{countLabel(all)}{all.length > 0 && all.length < 5 ? ', too few to be sure' : ''}</span>
+            <strong className="tally">{countLabel(all)}{all.length > 0 && all.length < 5 ? ', too few to be sure' : ''}</strong>
             <div className="acts"><PickButton product={p} /><SaveButton product={p} /></div>
           </div>
         </div>
@@ -298,31 +294,23 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
         </section>
       )}
 
-      {all.length > 0 && <section className="sect">
-        <div className="two wide-gap">
+      {all.length > 0 && (
+        <section className="sect verdicts">
           <div>
             <h2 className="h2">Buy it for</h2>
-            <ul className="points">{(lovedPoints(p).length ? lovedPoints(p) : [loved(p)]).map(x => <li key={x}>{x}</li>)}</ul>
+            <ul>{(lovedPoints(p).length ? lovedPoints(p) : [loved(p)]).map(x => { const [what, who] = x.split(/, by /); return <li key={x}><strong>{what}</strong>{who && <span>Praised by {who}</span>}</li>; })}</ul>
           </div>
           <div>
             <h2 className="h2">Think twice about</h2>
-            <ul className="points">{(catchPoints(p).length ? catchPoints(p) : [theCatch(p)]).map(x => <li key={x}>{x}</li>)}</ul>
+            <ul>{(catchPoints(p).length ? catchPoints(p) : [theCatch(p)]).map(x => { const m = x.match(/^(.*) \(([^()]+)\)$/); return <li key={x}><strong>{m ? m[1] : x}</strong>{m && <span>{m[2]}</span>}</li>; })}</ul>
           </div>
-        </div>
-      </section>}
-
-      <Opinion kind="product" id={p.id} topics={CATEGORY_TOPICS[p.category]} />
-
-      {split && (
-        <section className="band">
-          <h2 className="h2">Reviewers disagree on {TOPICS[split.topic].inline}</h2>
-          <Split id={p.id} />
+          <p className="muted">Most reviews are written around launch, so later updates may have changed things.</p>
         </section>
       )}
 
       {topics.length > 0 && (
         <section className="sect">
-          <h2 className="h2">What people talk about</h2>
+          <h2 className="h2">Topic by topic</h2>
           <ul className="topics">
             {topics.map(t => {
               const rs = reviewsAbout(p.id, t);
@@ -335,7 +323,14 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
               );
             })}
           </ul>
-          {quiet.length > 0 && <p className="muted pad">No one mentions {joinList(quiet.map(t => TOPICS[t].inline), 'or')}.</p>}
+          <p className="muted pad">Tap a dot to read that review.{quiet.length > 0 && ` No one mentions ${joinList(quiet.map(t => TOPICS[t].inline), 'or')}.`}</p>
+        </section>
+      )}
+
+      {split && (
+        <section className="clash" style={{ background: tintOf(p.id) }}>
+          <h2 className="h2">Reviewers disagree on {TOPICS[split.topic].inline}</h2>
+          <Split id={p.id} />
         </section>
       )}
 
@@ -348,71 +343,22 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
         {p.handTyped && <p className="muted pad">Typed in by hand, so check anything you rely on with the maker.</p>}
         <dl className="specs">
           {Object.entries(p.specsSummary).filter(([, v]) => v).map(([k, v]) => (
-            <div key={k}><dt>{specName(k)}</dt><dd>{v}</dd></div>
+            <div key={k}><dt>{k === 'battery' && /^\d+W charging$/.test(v as string) ? 'Charging' : specName(k)}</dt><dd>{v}</dd></div>
           ))}
           <div><dt>Released</dt><dd>{p.releaseYear}</dd></div>
           <div><dt>Versions</dt><dd>{p.variants.join(', ')}</dd></div>
-          <div><dt>Picture</dt><dd>{credit ? <>{credit.note ? `${credit.note}. ` : ''}<a href={credit.page} target="_blank" rel="noopener noreferrer">Photo by {credit.author}</a>, {credit.licenceUrl ? <a href={credit.licenceUrl} target="_blank" rel="noopener noreferrer">{credit.licence}</a> : credit.licence}, cropped</> : hasProductPhoto(p.id) ? 'Product photo' : 'Drawing. No openly licensed photo found yet'}</dd></div>
         </dl>
         <a className="more" href={p.officialUrl} target="_blank" rel="noopener noreferrer">See it on the maker’s site</a>
       </section>
 
-      {all.length > 0 && (
-        <section className="sect" id="reviews">
-          <h2 className="h2">All {all.length} {all.length === 1 ? 'review' : 'reviews'}</h2>
-          {all.length > 1 && (
-            <div className="filters slim">
-              <div>
-                <label htmlFor="r-topic">About</label>
-                <select id="r-topic" value={topic} onChange={e => setTopic(e.target.value as Topic | '')}>
-                  <option value="">Anything</option>
-                  {topics.map(t => <option key={t} value={t}>{TOPICS[t].label}</option>)}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="r-mood">Feeling</label>
-                <select id="r-mood" value={mood} onChange={e => setMood(e.target.value as ReviewSentiment | '')}>
-                  <option value="">Any</option>
-                  <option value="positive">Positive</option>
-                  <option value="mixed">Mixed</option>
-                  <option value="negative">Negative</option>
-                </select>
-              </div>
-            </div>
-          )}
-          <ul className="reviews">
-            {list.map(r => (
-              <li key={r.id}>
-                <Dot s={r.sentiment} size={22} />
-                {r.takes ? (
-                  <div>
-                    <h3>{r.publication}</h3>
-                    <Takes review={r} />
-                    <SourceLink review={r} />
-                  </div>
-                ) : (
-                  <div>
-                    <h3>{r.title}</h3>
-                    <p>{r.originalText}</p>
-                    <span className="muted">{reviewMeta(r)}, {r.productVariant}</span>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-          {!list.length && <p className="pad">No reviews match that.</p>}
-          <p className="muted pad">Most reviews are written around launch, so later updates may have changed things.</p>
-        </section>
-      )}
-
-      <ReportMistake id={p.id} />
+      <Opinion kind="product" id={p.id} topics={CATEGORY_TOPICS[p.category]} />
 
       <section className="sect">
         <h2 className="h2">Close in price</h2>
         <ul className="near">
           {similarTo(p).map(x => (
             <li key={x.id}>
-              <Link to={`/product/${x.id}`} tabIndex={-1} aria-hidden="true"><Photo product={x} /></Link>
+              <Link className="near-pic" style={{ background: tintOf(x.id) }} to={`/product/${x.id}`} tabIndex={-1} aria-hidden="true"><TileImage product={x} /></Link>
               <h3><Link to={`/product/${x.id}`}>{x.name}</Link></h3>
               <span className="price">{formatINR(x.priceMSRP)}</span>
               <span className="minidots" role="img" aria-label={countLabel(reviewsOf(x.id))}>{reviewsOf(x.id).map(r => <Dot key={r.id} s={r.sentiment} />)}</span>
@@ -420,6 +366,13 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="page-end">
+        <ReportMistake id={p.id} />
+        <p className="muted">
+          {credit ? <>{credit.note ? `Picture: ${credit.note.charAt(0).toLowerCase()}${credit.note.slice(1)}. ` : ''}<a href={credit.page} target="_blank" rel="noopener noreferrer">Photo by {credit.author}</a>, {credit.licenceUrl ? <a href={credit.licenceUrl} target="_blank" rel="noopener noreferrer">{credit.licence}</a> : credit.licence}, cropped and straightened by VOX.</> : hasProductPhoto(p.id) ? '' : 'The picture is a drawing, because no openly licensed photo has been found yet.'}
+        </p>
       </section>
     </>
   );

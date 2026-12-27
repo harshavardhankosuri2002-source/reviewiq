@@ -1,5 +1,6 @@
-import React, { useId, useState } from 'react';
+import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Product } from '../types';
+import { FLATS, straighten } from '../data/flats';
 import { OUTLINES } from '../data/outlines';
 import { photoCredit } from '../data/photos';
 import { Illustration } from './Illustration';
@@ -35,7 +36,35 @@ const Traced: React.FC<{ id: string; src: string; label?: string; onFail: () => 
   );
 };
 
-/** For coloured tiles: a cut-out photo, or the product traced out of its photo, or a drawing. */
+/** Phones and tablets, straightened. */
+const Straight: React.FC<{ id: string; src: string; label?: string; onFail: () => void }> = ({ id, src, label, onFail }) => {
+  const t = FLATS[id];
+  const box = useRef<HTMLSpanElement>(null);
+  const [w, setW] = useState(0);
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const fit = () => {
+      const s = getComputedStyle(el);
+      const W = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), H = el.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom);
+      setW(Math.max(0, Math.min(W, H / t.ratio)));
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [t]);
+  return (
+    <span ref={box} className="tile-cut flat">
+      {w > 0 && (
+        <span className={t.rim ? 'flat-face rim' : 'flat-face'} style={{ width: w, height: w * t.ratio, borderRadius: w * t.round, '--rim': `${Math.max(1, w * 0.012)}px` } as React.CSSProperties}>
+          <img src={src} alt={label || ''} decoding="async" style={{ height: t.h, transform: straighten(t.corners, w, w * t.ratio) }} onError={onFail} />
+        </span>
+      )}
+    </span>
+  );
+};
+
+/** For coloured tiles: a cut-out photo, or the product straightened or traced out of its photo, or a drawing. */
 export const TileImage: React.FC<{ product: Product; large?: boolean; label?: string }> = ({ product: p, large, label }) => {
   const [failed, setFailed] = useState<string | null>(null);
   const cut = cutout(p.id);
@@ -43,6 +72,7 @@ export const TileImage: React.FC<{ product: Product; large?: boolean; label?: st
   if (failed === p.id || !(cut || photo)) return <span className="tile-cut"><Illustration product={p} /></span>;
   if (cut) return <img src={cut} alt={label || ''} loading="lazy" decoding="async" className="tile-cut" style={p.id === 'garmin-instinct-2x-solar' ? { mixBlendMode: 'multiply' } : undefined} onError={() => setFailed(p.id)} />;
   const src = large ? photo!.replace(/\/\d+px-/, '/960px-') : photo!;
+  if (FLATS[p.id]) return <Straight id={p.id} src={src} label={label} onFail={() => setFailed(p.id)} />;
   if (OUTLINES[p.id]) return <Traced id={p.id} src={src} label={label} onFail={() => setFailed(p.id)} />;
   return <img src={src} alt={label || ''} loading="lazy" decoding="async" className="tile-full" onError={() => setFailed(p.id)} />;
 };

@@ -76,7 +76,7 @@ export const EXTENDED_PRODUCTS: Product[] = [
     specsSummary: {
           "display": "6.7\" Super Retina XDR OLED, Dynamic Island, 2000 nits peak",
           "chipset": "Apple A16 Bionic (4nm 6-core CPU, 5-core GPU)",
-          "battery": "4,383 mAh (unbeatable 26 hrs video endurance)",
+          "battery": "4,383 mAh (26 hrs of video)",
           "camera": "48MP Main with 2x sensor crop + 12MP Ultra Wide",
           "weight": "201g color-infused glass back"
     },
@@ -192,7 +192,7 @@ export const EXTENDED_PRODUCTS: Product[] = [
     specsSummary: {
           "display": "6.1\" Super Retina XDR OLED, 800 nits typ, 1200 nits HDR",
           "chipset": "Apple A15 Bionic (4-core GPU)",
-          "battery": "3,227 mAh (all-day battery life)",
+          "battery": "3,227 mAh",
           "camera": "12MP Diagonal Dual Camera with Sensor-shift OIS",
           "weight": "174g aluminum unibody"
     },

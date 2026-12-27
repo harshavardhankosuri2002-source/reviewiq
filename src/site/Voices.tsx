@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Review } from '../types';
 import { TOPICS, Topic } from './evidence';
 import { Arrow, Dot, SourceLink } from './ui';
@@ -7,6 +7,13 @@ import { Arrow, Dot, SourceLink } from './ui';
 export const Voices: React.FC<{ reviews: Review[]; selected: string | null; onSelect: (id: string) => void; tint: string }> = ({ reviews, selected, onSelect, tint }) => {
   const i = Math.max(0, reviews.findIndex(r => r.id === selected));
   const r = reviews[i];
+
+  // On phones the names scroll sideways, so keep the chosen one in sight
+  const names = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = names.current, on = box?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (box && on && box.scrollWidth > box.clientWidth) box.scrollTo({ left: on.offsetLeft - box.offsetLeft - 12, behavior: 'smooth' });
+  }, [i]);
 
   if (!r)
     return (
@@ -19,7 +26,7 @@ export const Voices: React.FC<{ reviews: Review[]; selected: string | null; onSe
   const [first, ...rest] = r.takes || [];
   return (
     <div className="voices" style={{ '--tint': tint } as React.CSSProperties}>
-      <div className="voice-names" role="group" aria-label="Reviewers">
+      <div ref={names} className="voice-names" role="group" aria-label="Reviewers">
         {reviews.map((x, n) => (
           <button key={x.id} type="button" aria-pressed={n === i} onClick={() => onSelect(x.id)}><Dot s={x.sentiment} size={14} />{x.publication}</button>
         ))}

@@ -58,7 +58,7 @@ const Straight: React.FC<{ id: string; src: string; label?: string; onFail: () =
   return (
     <span ref={box} className="tile-cut flat">
       {w > 0 && (
-        <span className={t.rim ? 'flat-face rim' : 'flat-face'} style={{ width: w, height: w * t.ratio, borderRadius: w * t.round, opacity: ready ? 1 : 0, transition: 'opacity .25s', '--rim': `${Math.max(1, w * 0.012)}px` } as React.CSSProperties}>
+        <span className={t.rim ? 'flat-face rim' : 'flat-face'} style={{ width: w, height: w * t.ratio, borderRadius: w * t.round, clipPath: t.rim ? undefined : `inset(${w * 0.013}px round ${w * t.round}px)`, opacity: ready ? 1 : 0, transition: 'opacity .25s', '--rim': `${Math.max(1, w * 0.012)}px` } as React.CSSProperties}>
           <img src={src} alt={label || ''} decoding="async" style={{ height: t.h, transform: straighten(t.corners, w, w * t.ratio) }} ref={el => { if (el?.complete && el.naturalWidth) setReady(true); }} onLoad={() => setReady(true)} onError={onFail} />
         </span>
       )}

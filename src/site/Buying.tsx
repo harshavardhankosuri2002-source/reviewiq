@@ -28,7 +28,7 @@ export const Opening: React.FC<{ product: Product; reviews: Review[] }> = ({ pro
   }, [many, stopped, held, lines.length]);
   const line = lines[at];
   const priced = shops(p).some(s => s.price);
-  const crop = p.category === 'Smartphones' && FLATS[p.id];
+  const crop = p.category === 'Smartphones' && FLATS[p.id]?.ratio > 1.8; // a tall phone runs off the bottom, a folded one is shown whole
   return (
     <section className="opening first">
       <div className="open-stage" style={{ background: tintOf(p.id) }}>

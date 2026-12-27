@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Product, Review, ReviewSentiment } from '../types';
-import { ProductImage } from '../components/ProductImage';
+import { ProductImage, TileImage } from '../components/ProductImage';
+import { tintOf } from '../data/tints';
 import { formatINR } from '../utils/currency';
 import { quote } from './ask';
 import { countLabel, getProduct, gone, isPublished, loved, reviewsOf, sourceLabel, theCatch, TOPICS } from './evidence';
@@ -214,6 +215,40 @@ export const ProductRow: React.FC<{ product: Product }> = ({ product }) => {
         )}
       </div>
       <div className="row-act"><PickButton product={product} /></div>
+    </li>
+  );
+};
+
+/** A photo tile. Pointing at it, or tapping it, shows what reviewers loved and the catch. */
+export const ProductTile: React.FC<{ product: Product }> = ({ product: p }) => {
+  const [open, setOpen] = useState(false);
+  const reviews = reviewsOf(p.id);
+  const dots = <span className="minidots" aria-hidden="true">{reviews.map(r => <Dot key={r.id} s={r.sentiment} size={12} />)}</span>;
+  return (
+    <li
+      className={`tile ${open ? 'open' : ''}`} style={{ background: tintOf(p.id) }}
+      onPointerEnter={e => e.pointerType === 'mouse' && setOpen(true)} onPointerLeave={e => e.pointerType === 'mouse' && setOpen(false)}
+      onBlur={e => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}
+    >
+      <button type="button" className="tile-face" aria-expanded={open} onClick={() => setOpen(true)}>
+        <span className="tile-pic"><TileImage product={p} /></span>
+        {gone(p) && <span className="tile-gone">{gone(p)}</span>}
+        <span className="tile-text">
+          <strong>{p.name.replace(/^(Apple|Samsung|Google|Microsoft) /, '')}</strong>
+          <span className="tile-row"><span>{formatINR(p.priceMSRP)}</span>{dots}</span>
+        </span>
+      </button>
+      {open && (
+        <div className="tile-more" onClick={e => e.target === e.currentTarget && setOpen(false)}>
+          <h3><Link to={`/product/${p.id}`}>{p.name}</Link></h3>
+          <span>{formatINR(p.priceMSRP)}{gone(p) && <span className="muted note">{gone(p)}</span>}</span>
+          {dots}
+          {reviews.length ? (
+            <><span className="count">{countLabel(reviews)}</span><p><strong>Loved:</strong> {loved(p)}</p><p className="tile-catch"><strong>The catch:</strong> {theCatch(p)}</p></>
+          ) : <p>VOX won’t score this until it finds a real review.</p>}
+          <div className="tile-act"><Link className="btn green" to={`/product/${p.id}`}>Open</Link><PickButton product={p} /></div>
+        </div>
+      )}
     </li>
   );
 };

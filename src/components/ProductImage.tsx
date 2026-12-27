@@ -23,7 +23,20 @@ const WHOLE = new Set([
   'iphone-15-plus', 'apple-watch-series-10', 'ipad-air-11-m4', 'iphone-17', 'ipad-mini-6', 'galaxy-s26-ultra', 'iphone-18-pro',
 ]);
 
+/** Products with a background-free photo in /images/stage. */
+export const cutout = (id: string): string | undefined => (id in CUTOUTS ? `/images/stage/${id}.webp` : undefined);
+
 export const hasProductPhoto = (id: string): boolean => id in CUTOUTS || Boolean(photoCredit(id));
+
+/** For coloured tiles: the cut-out sits on the colour, a full photo fills the tile, and a drawing stands in for neither. */
+export const TileImage: React.FC<{ product: Product; large?: boolean }> = ({ product: p, large }) => {
+  const [failed, setFailed] = useState<string | null>(null);
+  const cut = cutout(p.id);
+  const photo = photoCredit(p.id)?.src;
+  const src = cut || (large ? photo?.replace(/\/\d+px-/, '/960px-') : photo);
+  if (!src || failed === p.id) return <span className="tile-cut"><Illustration product={p} /></span>;
+  return <img src={src} alt="" loading="lazy" decoding="async" className={cut ? 'tile-cut' : 'tile-full'} onError={() => setFailed(p.id)} />;
+};
 
 /** Tries the cut-out, then the Commons photo, then draws the product. */
 export const ProductImage: React.FC<{ product: Product }> = ({ product: p }) => {

@@ -10,11 +10,12 @@ import {
 import { joinList } from './ask';
 import { hasProductPhoto } from '../components/ProductImage';
 import { CHECKED } from '../data/prices';
+import { Browse } from './Browse';
 import { Drift, MotionButton, Spotlight } from './Spotlight';
 import { Stage } from './Stage';
 import { Opinion, ReportMistake } from './Opinion';
 import { photoCredit } from '../data/photos';
-import { AskBox, Dot, DotButtons, Legend, Link, Photo, PickButton, ProductRow, Reader, SaveButton, SourceLink, Takes, reviewMeta, usePageTitle, useSite } from './ui';
+import { AskBox, Dot, DotButtons, Legend, Link, Photo, PickButton, ProductRow, ProductTile, Reader, SaveButton, SourceLink, Takes, reviewMeta, usePageTitle, useSite } from './ui';
 
 const PAGE = 12;
 /** What people can still buy, then real reviews, then products with a photo, then the most reviewed. */
@@ -26,10 +27,6 @@ const PUBLISHED = SAMPLE_REVIEWS.length;
 const PUBLICATIONS = new Set(SAMPLE_REVIEWS.map(r => r.publication)).size;
 
 /* ============================== HOME ============================== */
-/** One clean cut-out per group. */
-const FACES: Record<string, string> = {
-  Smartphones: 'iphone-16-pro-max', Laptops: 'macbook-pro-16', Wearables: 'galaxy-watch-ultra', Tablets: 'ipad-pro-13-m4', Headphones: 'sony-wh1000xm5',
-};
 const NEW_IN = ['iphone-duo', 'macbook-neo', 'apple-watch-series-11'];
 const EXAMPLES = ['Laptop under 1 lakh for a student', 'Phone with a great camera', 'Watch for running'];
 
@@ -53,14 +50,7 @@ export const Home: React.FC = () => {
         <div className="hero-show"><Stage paused={typing} /><MotionButton /></div>
       </section>
 
-      <nav className="faces" aria-label="Browse by type">
-        {CATEGORIES.map(c => (
-          <Link key={c} to={`/products?category=${c}`}>
-            <Photo product={getProduct(FACES[c])!} />
-            <span>{categoryLabel(c)}</span>
-          </Link>
-        ))}
-      </nav>
+      <Browse />
 
       <Spotlight />
 
@@ -163,6 +153,9 @@ export const Products: React.FC = () => {
     go(`/products${s ? `?${s}` : ''}`);
   };
 
+  const [view, setViewState] = useState<'grid' | 'list'>(() => { try { return localStorage.getItem('vox-view') === 'list' ? 'list' : 'grid'; } catch { return 'grid'; } });
+  const setView = (v: 'grid' | 'list') => { setViewState(v); try { localStorage.setItem('vox-view', v); } catch { /* private window */ } };
+
   const persona = SHOPPER_PERSONAS.find(p => p.id === who);
   const list = useMemo(() => {
     let out = SAMPLE_PRODUCTS.filter(
@@ -190,41 +183,51 @@ export const Products: React.FC = () => {
 
   return (
     <section className="sect first">
-      <h1 className="h1">{cat ? categoryLabel(cat) : 'Products'}</h1>
+      <div className="list-head">
+        <h1 className="h1">{cat ? categoryLabel(cat) : 'Products'}</h1>
+        <p className="found">
+          <span aria-live="polite">
+            {list.length} {list.length === 1 ? 'product' : 'products'}
+            {'. Prices are guides, not live'}
+            {persona && sort === 'fit' ? `. Ranked on ${joinList((PERSONA_TOPICS[persona.id] || []).map(t => TOPICS[t].inline))}` : ''}
+          </span>
+          {filtered && <button type="button" className="linkish" onClick={() => go('/products')}>Clear filters</button>}
+        </p>
+      </div>
       <div className="tabs" role="group" aria-label="Category">
         <button type="button" aria-pressed={!cat} onClick={() => set({ category: '', brand: '' })}>All</button>
         {CATEGORIES.map(c => (
           <button key={c} type="button" aria-pressed={cat === c} onClick={() => set({ category: c, brand: '' })}>{categoryLabel(c)}</button>
         ))}
       </div>
-      <div className="filters">
+      <div className="filters pills">
         <form onSubmit={e => { e.preventDefault(); set({ q: text.trim() }); }}>
-          <label htmlFor="f-q">Name or spec</label>
-          <input id="f-q" type="search" value={text} onChange={e => { setText(e.target.value); if (!e.target.value) set({ q: '' }); }} placeholder="OLED, M3, Pixel" enterKeyHint="search" />
+          <label className="sr" htmlFor="f-q">Name or spec</label>
+          <input id="f-q" type="search" value={text} onChange={e => { setText(e.target.value); if (!e.target.value) set({ q: '' }); }} placeholder="Name or spec" enterKeyHint="search" />
         </form>
         <div>
-          <label htmlFor="f-brand">Brand</label>
+          <label className="sr" htmlFor="f-brand">Brand</label>
           <select id="f-brand" value={brand} onChange={e => set({ brand: e.target.value })}>
-            <option value="">Any</option>
+            <option value="">Any brand</option>
             {brands.map(b => <option key={b}>{b}</option>)}
           </select>
         </div>
         <div>
-          <label htmlFor="f-max">Price</label>
+          <label className="sr" htmlFor="f-max">Price</label>
           <select id="f-max" value={max || ''} onChange={e => set({ max: e.target.value })}>
-            <option value="">Any</option>
+            <option value="">Any price</option>
             {[20000, 30000, 50000, 75000, 100000, 150000, 200000].map(n => <option key={n} value={n}>Under {formatINR(String(n))}</option>)}
           </select>
         </div>
         <div>
-          <label htmlFor="f-for">Shopping as</label>
+          <label className="sr" htmlFor="f-for">Shopping as</label>
           <select id="f-for" value={who} onChange={e => set({ for: e.target.value, sort: '' })}>
-            <option value="">Anyone</option>
+            <option value="">For anyone</option>
             {SHOPPER_PERSONAS.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </div>
         <div>
-          <label htmlFor="f-sort">Order</label>
+          <label className="sr" htmlFor="f-sort">Order</label>
           <select id="f-sort" value={sort} onChange={e => set({ sort: e.target.value })}>
             {persona && <option value="fit">Best fit</option>}
             <option value="evidence">Most reviewed</option>
@@ -233,19 +236,17 @@ export const Products: React.FC = () => {
             <option value="new">Newest</option>
           </select>
         </div>
+        <div className="views" role="group" aria-label="View">
+          <button type="button" aria-pressed={view === 'grid'} onClick={() => setView('grid')}><svg width="16" height="16" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M1 1h7v7H1zM10 1h7v7h-7zM1 10h7v7H1zM10 10h7v7h-7z" /></svg>Grid</button>
+          <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}><svg width="16" height="16" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M1 2h16v3H1zM1 7.500h16v3H1zM1 13h16v3H1z" /></svg>List</button>
+        </div>
       </div>
 
-      <div className="found">
-        <span aria-live="polite">
-          {list.length} {list.length === 1 ? 'product' : 'products'}
-          {'. Prices are guides, not live'}
-          {persona && sort === 'fit' ? `. Ranked on ${joinList((PERSONA_TOPICS[persona.id] || []).map(t => TOPICS[t].inline))}` : ''}
-        </span>
-        {filtered && <button type="button" className="linkish" onClick={() => go('/products')}>Clear filters</button>}
-      </div>
 
       {list.length ? (
-        <ul className="rows">{list.slice(0, count).map(p => <ProductRow key={p.id} product={p} />)}</ul>
+        view === 'grid'
+          ? <ul className="tiles">{list.slice(0, count).map(p => <ProductTile key={p.id} product={p} />)}</ul>
+          : <ul className="rows">{list.slice(0, count).map(p => <ProductRow key={p.id} product={p} />)}</ul>
       ) : (
         <div className="empty">
           <p>Nothing matches all of that.</p>

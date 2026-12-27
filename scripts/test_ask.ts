@@ -1,3 +1,4 @@
+import { IPHONE_TIPS, TIP_PRODUCTS, tipsFor } from '../src/data/tips';
 import { VIDEOS } from '../src/data/videos';
 import { DRIFT, NEW_IN, SPOTLIGHT } from '../src/data/spotlight';
 import { IN_STOCK, NOT_LISTED, SOLD_OUT } from '../src/data/prices';
@@ -92,6 +93,12 @@ const tests: Record<string, () => void> = {
     ids.forEach(id => assert(/^[\w-]{11}$/.test(id), id));
     Object.keys(VIDEOS).forEach(id => assert(SAMPLE_PRODUCTS.some(p => p.id === id), id));
     assert(SAMPLE_REVIEWS.every(r => !/youtu/.test(r.url || '')));
+  },
+  'tips fit the phone and link to the maker': () => {
+    TIP_PRODUCTS.forEach(id => assert(SAMPLE_PRODUCTS.some(p => p.id === id && p.brand === 'Apple' && p.category === 'Smartphones'), id));
+    IPHONE_TIPS.forEach(t => assert(t.url.startsWith('https://support.apple.com/') && t.steps.length > 2, t.id));
+    assert(!tipsFor('iphone-14').some(t => t.id === 'charge') && tipsFor('iphone-15').some(t => t.id === 'charge'));
+    ['iphone-se-3', 'iphone-duo', 'galaxy-s26-ultra'].forEach(id => assert.equal(tipsFor(id).length, 0, id));
   },
   'every review is real': () => assert(SAMPLE_REVIEWS.every(r => r.publication && r.url)),
   'answers about products with real reviews never use unsourced lines': () => {

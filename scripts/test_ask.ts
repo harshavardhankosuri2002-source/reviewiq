@@ -1,4 +1,4 @@
-import { IPHONE_TIPS, TIP_PRODUCTS, tipsFor } from '../src/data/tips';
+import { makerOf, tipsFor } from '../src/data/tips';
 import { VIDEOS } from '../src/data/videos';
 import { DRIFT, NEW_IN, SPOTLIGHT } from '../src/data/spotlight';
 import { IN_STOCK, NOT_LISTED, SOLD_OUT } from '../src/data/prices';
@@ -94,11 +94,22 @@ const tests: Record<string, () => void> = {
     Object.keys(VIDEOS).forEach(id => assert(SAMPLE_PRODUCTS.some(p => p.id === id), id));
     assert(SAMPLE_REVIEWS.every(r => !/youtu/.test(r.url || '')));
   },
-  'tips fit the phone and link to the maker': () => {
-    TIP_PRODUCTS.forEach(id => assert(SAMPLE_PRODUCTS.some(p => p.id === id && p.brand === 'Apple' && p.category === 'Smartphones'), id));
-    IPHONE_TIPS.forEach(t => assert(t.url.startsWith('https://support.apple.com/') && t.steps.length > 2, t.id));
-    assert(!tipsFor('iphone-14').some(t => t.id === 'charge') && tipsFor('iphone-15').some(t => t.id === 'charge'));
-    ['iphone-se-3', 'iphone-duo', 'galaxy-s26-ultra'].forEach(id => assert.equal(tipsFor(id).length, 0, id));
+  'tips fit the product and link to the maker': () => {
+    const of = (id: string) => tipsFor(SAMPLE_PRODUCTS.find(p => p.id === id)!).tips;
+    let n = 0;
+    SAMPLE_PRODUCTS.forEach(p => {
+      const { tips } = tipsFor(p);
+      if (tips.length) n++;
+      assert.equal(new Set(tips.map(t => t.id)).size, tips.length, p.id);
+      tips.forEach(t => {
+        assert(t.steps.length > 1 && t.url.startsWith('https://') && makerOf(t.url), `${p.id} ${t.id}`);
+        if (['Apple', 'Samsung', 'Google', 'Sony'].includes(p.brand)) assert.equal(makerOf(t.url), p.brand, `${p.id} ${t.id}`);
+        if (t.id === 'sell' && p.category !== 'Headphones') assert(t.warn, `${p.id} has no warning before a wipe`);
+      });
+    });
+    console.log(`      ${n} of ${SAMPLE_PRODUCTS.length} products have tips`);
+    assert(!of('iphone-14').some(t => t.id === 'charge') && of('iphone-15').some(t => t.id === 'charge'));
+    ['iphone-se-3', 'iphone-duo', 'oneplus-12', 'garmin-venu-3'].forEach(id => assert.equal(of(id).length, 0, id));
   },
   'every review is real': () => assert(SAMPLE_REVIEWS.every(r => r.publication && r.url)),
   'answers about products with real reviews never use unsourced lines': () => {

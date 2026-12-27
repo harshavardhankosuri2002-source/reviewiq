@@ -919,3 +919,42 @@ body { margin: 0; overflow-x: clip; background: var(--ground); color: var(--ink)
   .tip-move .btn { min-width: 112px; padding-left: 18px; padding-right: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .hit, .phone-side, .scr-apps .hit i { animation: none; } }
+
+/* Tips on other devices */
+.as-droid .scr-top { width: 20px; height: 20px; }
+.as-tablet { width: 400px; max-width: 86%; border-radius: 34px; }
+.as-tablet .scr { border-radius: 26px; }
+.as-tablet .scr-top { visibility: hidden; height: 4px; }
+.as-tablet .scr-apps { grid-template-columns: repeat(4, 1fr); }
+.as-tablet .phone-side { right: 44px; top: -8px; width: 64px; height: 8px; border-radius: 6px 6px 0 0; }
+.as-tablet .phone-side b { left: -58px; top: -14px; }
+.on-laptop, .on-watch, .on-cans { align-items: center; padding-top: 0; }
+.as-laptop { width: 480px; max-width: 86%; height: 330px; border-radius: 22px 22px 6px 6px; }
+.as-laptop::after { content: ''; position: absolute; left: -7%; right: -7%; bottom: -18px; height: 18px; border-radius: 3px 3px 18px 18px; background: #45524C; }
+.as-laptop .scr { padding: 8px 26px 20px; border-radius: 14px 14px 3px 3px; }
+.as-laptop .scr-top { display: none; }
+.as-laptop .scr-page { width: 260px; height: 160px; margin-top: 10px; }
+.scr-keys { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 12px; flex: 1; }
+.scr-keys kbd { padding: 16px 18px; border-radius: 12px; background: var(--green); color: #fff; font: inherit; font-weight: 600; }
+.as-watch { width: 236px; height: 284px; border-radius: 66px; padding: 12px; }
+.as-watch::before { content: ''; position: absolute; left: 34px; right: 34px; top: -130px; bottom: -130px; z-index: -1; background: #45524C; }
+.on-watch { position: relative; isolation: isolate; }
+.as-watch .scr { justify-content: center; border-radius: 55px; }
+.as-watch .scr-top { display: none; }
+.as-watch .scr-title { padding: 0; font-size: 21px; text-align: center; }
+.phone-crown { position: absolute; right: -14px; top: 62px; width: 15px; height: 48px; border-radius: 0 8px 8px 0; background: #45524C; }
+.phone-crown.on { background: var(--green); animation: hit 1.6s ease-out 2; }
+.phone-crown b { position: absolute; left: 24px; top: 9px; padding: 2px 12px; border-radius: 99px; background: var(--green); color: #fff; line-height: 1.5; }
+.as-watch .phone-side { top: 148px; height: 74px; }
+.as-watch .phone-side b { left: 17px; top: 20px; }
+.cans { width: 320px; max-width: 80%; }
+@media (max-width: 700px) {
+  .as-laptop { height: 270px; }
+  .as-laptop .scr { padding: 4px 16px 14px; gap: 8px; }
+  .as-laptop .scr-title { padding-top: 8px; font-size: 21px; }
+  .as-laptop .scr-bar { height: 40px; }
+  .as-laptop .scr-page { width: 200px; height: 120px; }
+  .as-laptop .scr-btn { margin-top: 10px; }
+  .scr-keys kbd { padding: 12px 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .phone-crown.on { animation: none; } }

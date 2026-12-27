@@ -4,7 +4,7 @@ import { SAMPLE_PRODUCTS } from '../data/mockData';
 import { tintOf } from '../data/tints';
 import { formatINR } from '../utils/currency';
 import { CATEGORIES, categoryLabel, countLabel, getProduct, loved, reviewsOf, theCatch } from './evidence';
-import { Dot, Link } from './ui';
+import { Link } from './ui';
 
 /** The product that stands for each type: still sold new, well reviewed, with a good photo. */
 export const FRONT: Record<string, string> = {
@@ -49,7 +49,6 @@ export const Browse: React.FC = () => {
         <div className="browse-text">
           <h3><Link to={`/product/${p.id}`}>{p.name.replace(/^Apple (?!Watch)/, '')}</Link></h3>
           <span className="price">{formatINR(p.priceMSRP)}</span>
-          <span className="minidots" aria-hidden="true">{all.map(r => <Dot key={r.id} s={r.sentiment} size={14} />)}</span>
           <span>{countLabel(all)}</span>
           <p><strong>Loved:</strong> {loved(p)}</p>
           <p><strong>The catch:</strong> {theCatch(p)}</p>

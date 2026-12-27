@@ -7,7 +7,7 @@ import { Product, Review } from '../types';
 import { formatINR } from '../utils/currency';
 import { shops } from './evidence';
 import { specTiles } from './specs';
-import { Dot, PickButton, SaveButton } from './ui';
+import { PickButton, SaveButton } from './ui';
 
 /** The first thing on a product page: the product, and one reviewer's line at a time. */
 export const Opening: React.FC<{ product: Product; reviews: Review[] }> = ({ product: p, reviews }) => {
@@ -37,7 +37,7 @@ export const Opening: React.FC<{ product: Product; reviews: Review[] }> = ({ pro
           {line ? (
             <div key={line.id} className="open-line" aria-live={stopped ? 'polite' : 'off'}>
               <p>{line.text}</p>
-              <span><Dot s={line.sentiment} size={14} /><strong>{line.who}</strong></span>
+              <span><strong>{line.who}</strong></span>
             </div>
           ) : (
             <div className="open-line"><p>No trustworthy review yet.</p><span>VOX won’t recommend this until it finds one.</span></div>

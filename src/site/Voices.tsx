@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Review } from '../types';
 import { TOPICS, Topic } from './evidence';
-import { Arrow, Dot, SourceLink } from './ui';
+import { Arrow, FELT, SourceLink } from './ui';
 
 /** Every reviewer of one product: pick a name, read their points. */
 export const Voices: React.FC<{ reviews: Review[]; selected: string | null; onSelect: (id: string) => void; tint: string }> = ({ reviews, selected, onSelect, tint }) => {
@@ -28,14 +28,14 @@ export const Voices: React.FC<{ reviews: Review[]; selected: string | null; onSe
     <div className="voices" style={{ '--tint': tint } as React.CSSProperties}>
       <div ref={names} className="voice-names" role="group" aria-label="Reviewers">
         {reviews.map((x, n) => (
-          <button key={x.id} type="button" aria-pressed={n === i} onClick={() => onSelect(x.id)}><Dot s={x.sentiment} size={14} />{x.publication}</button>
+          <button key={x.id} type="button" aria-pressed={n === i} onClick={() => onSelect(x.id)}>{x.publication}<small>{FELT[x.sentiment]}</small></button>
         ))}
       </div>
       <div className={`voice-pane ${i === 0 ? 'top' : ''} ${i === reviews.length - 1 ? 'last' : ''}`}>
         <div key={r.id} className="voice-in" aria-live="polite">
           <p className="voice-say">{first ? first.text : r.originalText}</p>
-          {first && <p className="voice-point"><Dot s={first.sentiment} size={14} /><strong>{TOPICS[first.topic as Topic].label}</strong></p>}
-          {rest.map(t => <p key={t.topic + t.text} className="voice-point"><Dot s={t.sentiment} size={14} /><span><strong>{TOPICS[t.topic as Topic].label}.</strong> {t.text}</span></p>)}
+          {first && <p className="voice-point"><strong>{TOPICS[first.topic as Topic].label}</strong></p>}
+          {rest.map(t => <p key={t.topic + t.text} className="voice-point"><strong>{TOPICS[t.topic as Topic].label}.</strong> {t.text}</p>)}
         </div>
         <div className="voice-foot">
           <SourceLink review={r} />

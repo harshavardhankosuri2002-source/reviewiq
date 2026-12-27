@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { formatINR } from '../utils/currency';
 import { answer, joinList, understand } from './ask';
-import { CATEGORY_TOPICS, countLabel, getProduct, isPublished, newerThan, reviewsAbout, reviewsOf, reviewsOn, TOPICS, Topic } from './evidence';
+import { CATEGORY_TOPICS, countLabel, verdict, getProduct, isPublished, newerThan, reviewsAbout, reviewsOf, reviewsOn, TOPICS, Topic } from './evidence';
 import { WARRANTY } from '../data/warranty';
 import { Opinion } from './Opinion';
-import { AskBox, Dot, DotButtons, Link, Mark, Photo, Reader, usePageTitle, useSite } from './ui';
+import { AskBox, Link, Mark, Photo, Reader, Word, usePageTitle, useSite } from './ui';
 
 interface Message {
   role: 'user' | 'vox';
@@ -95,8 +95,8 @@ const Evidence: React.FC<{ ids: string[]; topics: Topic[] }> = ({ ids, topics })
               <tr key={p.id}>
                 <th scope="row">{p.name}</th>
                 {cols.map(t => {
-                  const rs = reviewsAbout(p.id, t);
-                  return <td key={t}>{rs.length ? <DotButtons reviews={rs} selected={sel ?? pool[0]?.id} onSelect={setSel} name={`${p.name}, ${TOPICS[t].label}`} /> : <span className="muted">No reviews</span>}</td>;
+                  const v = verdict(p.id, t);
+                  return <td key={t}>{v ? <button type="button" className="wordbtn" onClick={() => setSel(v.from.id)} aria-label={`${p.name}, ${TOPICS[t].label}: ${v.word}. Show ${v.from.publication}’s review`}><Word v={v} /></button> : <span className="muted">No reviews</span>}</td>;
                 })}
               </tr>
             ))}
@@ -125,7 +125,7 @@ const VoxTurn: React.FC<{ m: Message }> = ({ m }) => {
                   <span className="card-text">
                     <strong>{p.name}</strong>
                     <span className="price">{formatINR(p.priceMSRP)}</span>
-                    {isPublished(p.id) ? <span className="minidots">{reviewsOf(p.id).map(r => <Dot key={r.id} s={r.sentiment} size={12} />)}<span className="sr">{countLabel(reviewsOf(p.id))}</span></span> : <span className="muted">No real reviews yet</span>}
+                    {isPublished(p.id) ? <span>{countLabel(reviewsOf(p.id))}</span> : <span className="muted">No real reviews yet</span>}
                     {newerThan(p) && !items.includes(newerThan(p)!) && <span className="muted">Newer: {newerThan(p)!.name}</span>}
                   </span>
                 </Link>

@@ -4,7 +4,7 @@ import { ProductImage, TileImage } from '../components/ProductImage';
 import { tintOf } from '../data/tints';
 import { formatINR } from '../utils/currency';
 import { quote } from './ask';
-import { countLabel, getProduct, gone, isPublished, loved, reviewsOf, sourceLabel, theCatch, TOPICS } from './evidence';
+import { Verdict, countLabel, getProduct, gone, isPublished, loved, reviewsOf, sourceLabel, theCatch, TOPICS } from './evidence';
 
 /* ---------- navigation and shared state ---------- */
 interface SiteState {
@@ -63,50 +63,19 @@ export const Logo: React.FC<{ onDark?: boolean }> = ({ onDark }) => (
   </Link>
 );
 
-/* ---------- dots ---------- */
-export const Dot: React.FC<{ s: ReviewSentiment; size?: number }> = ({ s, size = 14 }) => (
-  <span className={`dot ${s}`} style={{ width: size, height: size }} aria-hidden="true" />
-);
+/* ---------- what reviewers felt, in words ---------- */
+export const FELT: Record<ReviewSentiment, string> = { positive: 'Liked it', mixed: 'Mixed', negative: 'Didn’t like it' };
 
-export const Legend: React.FC = () => (
-  <div className="legend">
-    <span><Dot s="positive" />Positive</span>
-    <span><Dot s="mixed" />Mixed</span>
-    <span><Dot s="negative" />Negative</span>
-  </div>
-);
-
-export const DotButtons: React.FC<{
-  reviews: Review[];
-  selected?: string | null;
-  onSelect: (id: string) => void;
-  name: string;
-}> = ({ reviews, selected, onSelect, name }) => (
-  <div className="dots">
-    {reviews.map((r, i) => (
-      <button
-        key={r.id}
-        type="button"
-        className="dotbtn"
-        aria-pressed={selected === r.id}
-        aria-label={r.publication ? `${name}, ${r.publication}: ${r.sentiment}` : `${name}, review ${i + 1}: ${r.sentiment}, ${r.rating} out of 5`}
-        title={r.publication}
-        onClick={() => onSelect(r.id)}
-      >
-        <span className={`dot ${r.sentiment}`} />
-      </button>
-    ))}
-  </div>
-);
+export const Word: React.FC<{ v: Pick<Verdict, 'word'> }> = ({ v }) => <span className={`word ${v.word.toLowerCase()}`}>{v.word}</span>;
 
 export const reviewMeta = (r: Review): string =>
   r.publication ? `${r.publication}, in VOX’s words` : sourceLabel(r.source);
 
 /** A published review, point by point, each with its own verdict. */
-export const Takes: React.FC<{ review: Review; size?: number }> = ({ review, size = 14 }) => (
+export const Takes: React.FC<{ review: Review }> = ({ review }) => (
   <ul className="takes">
     {review.takes!.map(t => (
-      <li key={t.topic + t.text}><Dot s={t.sentiment} size={size} /><span><strong>{TOPICS[t.topic].label}.</strong> {t.text}</span></li>
+      <li key={t.topic + t.text}><strong>{TOPICS[t.topic].label}.</strong> {t.text}</li>
     ))}
   </ul>
 );
@@ -135,12 +104,11 @@ export const Reader: React.FC<{
     <div className="reader">
       {r.takes ? (
         <div aria-live="polite">
-          <p className="reader-pub"><Dot s={r.sentiment} size={28} />{r.publication}</p>
+          <p className="reader-pub">{r.publication}</p>
           <Takes review={r} />
         </div>
       ) : (
-        <><Dot s={r.sentiment} size={40} />
-        <p className={`reader-text ${r.originalText.length > 230 ? 'long' : ''}`} aria-live="polite">“{r.originalText}”</p></>
+        <p className={`reader-text ${r.originalText.length > 230 ? 'long' : ''}`} aria-live="polite">“{r.originalText}”</p>
       )}
       <div className="reader-foot">
         <span className="muted">{showProduct ? `${getProduct(r.productId)?.name}. ` : ''}{r.takes ? <SourceLink review={r} /> : reviewMeta(r)}</span>
@@ -188,9 +156,7 @@ export const SaveButton: React.FC<{ product: Product }> = ({ product }) => {
 };
 
 export const ProductRow: React.FC<{ product: Product }> = ({ product }) => {
-  const [open, setOpen] = useState<string | null>(null);
   const reviews = reviewsOf(product.id);
-  const r = reviews.find(x => x.id === open);
   return (
     <li className="row">
       <Link to={`/product/${product.id}`} tabIndex={-1} aria-hidden="true"><Photo product={product} /></Link>
@@ -198,21 +164,9 @@ export const ProductRow: React.FC<{ product: Product }> = ({ product }) => {
         <h3><Link to={`/product/${product.id}`}>{product.name}</Link></h3>
         <span className="price">{formatINR(product.priceMSRP)}{gone(product) && <span className="muted note">{gone(product)}</span>}</span>
       </div>
-      <div className="row-dots">
-        <DotButtons reviews={reviews} selected={open} onSelect={id => setOpen(open === id ? null : id)} name={product.name} />
-        <span>{countLabel(reviews)}</span>
-      </div>
-      <div className="row-short" aria-live="polite">
-        {r ? (
-          <>
-            <p className="quote">{r.takes ? r.originalText : quote(r)}</p>
-            <span className="muted">{r.takes ? <SourceLink review={r} /> : reviewMeta(r)}</span>
-          </>
-        ) : (
-          <>
-            {reviews.length ? <><p><strong>Loved:</strong> {loved(product)}</p><p><strong>The catch:</strong> {theCatch(product)}</p></> : <p className="muted">VOX won’t score this until it finds a real review.</p>}
-          </>
-        )}
+      <span className="row-count">{countLabel(reviews)}</span>
+      <div className="row-short">
+        {reviews.length ? <><p><strong>Loved:</strong> {loved(product)}</p><p><strong>The catch:</strong> {theCatch(product)}</p></> : <p className="muted">VOX won’t score this until it finds a real review.</p>}
       </div>
       <div className="row-act"><PickButton product={product} /></div>
     </li>
@@ -223,7 +177,6 @@ export const ProductRow: React.FC<{ product: Product }> = ({ product }) => {
 export const ProductTile: React.FC<{ product: Product }> = ({ product: p }) => {
   const [open, setOpen] = useState(false);
   const reviews = reviewsOf(p.id);
-  const dots = <span className="minidots" aria-hidden="true">{reviews.map(r => <Dot key={r.id} s={r.sentiment} size={12} />)}</span>;
   return (
     <li
       className={`tile ${open ? 'open' : ''}`} style={{ background: tintOf(p.id) }}
@@ -235,14 +188,13 @@ export const ProductTile: React.FC<{ product: Product }> = ({ product: p }) => {
         {gone(p) && <span className="tile-gone">{gone(p)}</span>}
         <span className="tile-text">
           <strong>{p.name.replace(/^(Apple (?!Watch)|Samsung |Google |Microsoft )/, '')}</strong>
-          <span className="tile-row"><span>{formatINR(p.priceMSRP)}</span>{dots}</span>
+          <span className="tile-row"><span>{formatINR(p.priceMSRP)}</span><small>{countLabel(reviews)}</small></span>
         </span>
       </button>
       {open && (
         <div className="tile-more" onClick={e => e.target === e.currentTarget && setOpen(false)}>
           <h3><Link to={`/product/${p.id}`}>{p.name}</Link></h3>
           <span>{formatINR(p.priceMSRP)}{gone(p) && <span className="muted note">{gone(p)}</span>}</span>
-          {dots}
           {reviews.length ? (
             <><span className="count">{countLabel(reviews)}</span><p><strong>Loved:</strong> {loved(p)}</p><p className="tile-catch"><strong>The catch:</strong> {theCatch(p)}</p></>
           ) : <p>VOX won’t score this until it finds a real review.</p>}

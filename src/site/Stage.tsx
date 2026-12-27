@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { photoCredit } from '../data/photos';
 import { formatINR } from '../utils/currency';
 import { countLabel, getProduct, reviewsOf } from './evidence';
-import { Dot, Link } from './ui';
+import { Link } from './ui';
 
 /** Newest first, phones most of the time, and only things people can still buy new as far as VOX knows. */
 const SLIDES: { id: string; tint: string; clip?: boolean }[] = [
@@ -75,7 +75,6 @@ export const Stage: React.FC<{ paused: boolean }> = ({ paused }) => {
                 <strong>{p.name}</strong>
                 <span className="glass-row">
                   <span>{formatINR(p.priceMSRP)}</span>
-                  <span className="minidots" aria-hidden="true">{reviewsOf(p.id).map(r => <Dot key={r.id} s={r.sentiment} size={12} />)}</span>
                   <span>{countLabel(reviewsOf(p.id))}</span>
                 </span>
               </span>

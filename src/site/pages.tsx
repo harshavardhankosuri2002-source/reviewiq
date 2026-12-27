@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Product, ReviewSentiment } from '../types';
+import { Product } from '../types';
 import { SAMPLE_PRODUCTS, SAMPLE_REVIEWS, SHOPPER_PERSONAS } from '../data/mockData';
 import { formatINR } from '../utils/currency';
 import { priceOf, searchScore } from '../utils/search';
@@ -12,14 +12,13 @@ import { Voices } from './Voices';
 import { Watch } from './Watch';
 import { Opening, Prices, SpecTiles } from './Buying';
 import { Beside, FullSpecs } from './Sheet';
-import { Word } from './Compare';
 import { tintOf } from '../data/tints';
 import { VIDEOS } from '../data/videos';
 import { Drift, MotionButton, Spotlight } from './Spotlight';
 import { Stage } from './Stage';
 import { Opinion, ReportMistake } from './Opinion';
 import { photoCredit } from '../data/photos';
-import { AskBox, Dot, Legend, Link, Photo, ProductRow, ProductTile, SourceLink, usePageTitle, useSite } from './ui';
+import { AskBox, Link, Photo, ProductRow, ProductTile, SourceLink, Word, usePageTitle, useSite } from './ui';
 
 const PAGE = 12;
 /** What people can still buy, then real reviews, then products with a photo, then the most reviewed. */
@@ -62,35 +61,23 @@ export const Home: React.FC = () => {
   );
 };
 
-/** Every review on the site as one field of dots. */
-const DotField: React.FC = () => {
+/** How many reviews there are of each kind of product, and how many are good. */
+const Tally: React.FC = () => {
   const { go } = useSite();
-  const groups = useMemo(
-    () =>
-      CATEGORIES.map(c => {
-        const products = SAMPLE_PRODUCTS.filter(p => p.category === c);
-        const reviews = products.flatMap(p => reviewsOf(p.id));
-        const n = (s: ReviewSentiment) => reviews.filter(r => r.sentiment === s).length;
-        return { c, products: products.length, total: reviews.length, split: [['positive', n('positive')], ['mixed', n('mixed')], ['negative', n('negative')]] as [ReviewSentiment, number][] };
-      }),
-    []
-  );
   return (
     <section className="field">
-      <div className="field-head">
-        <h2>Every dot is one real review. There are {PUBLISHED}, from {PUBLICATIONS} publications.</h2>
-        <Legend />
-      </div>
+      <h2 className="h2">{PUBLISHED} real reviews, from {PUBLICATIONS} publications</h2>
       <div className="groups">
-        {groups.map(x => (
-          <button key={x.c} type="button" className="group" onClick={() => go(`/products?category=${x.c}`)}>
-            <span className="group-dots" aria-hidden="true">
-              {x.split.flatMap(([s, n]) => Array.from({ length: n }, (_, i) => <span key={s + i} className={`dot ${s}`} />))}
-            </span>
-            <span className="group-name">{categoryLabel(x.c)}</span>
-            <span className="muted">{x.products} products, {x.total} reviews</span>
-          </button>
-        ))}
+        {CATEGORIES.map(c => {
+          const products = SAMPLE_PRODUCTS.filter(p => p.category === c);
+          return (
+            <button key={c} type="button" className="group" onClick={() => go(`/products?category=${c}`)}>
+              <span className="group-name">{categoryLabel(c)}</span>
+              <span>{countLabel(products.flatMap(p => reviewsOf(p.id)))}</span>
+              <span className="muted">{products.length} products</span>
+            </button>
+          );
+        })}
       </div>
     </section>
   );
@@ -104,7 +91,7 @@ const Split: React.FC<{ id: string }> = ({ id }) => {
     <div className="two">
       {[s.for, s.against].map(r => (
         <figure key={r.id}>
-          <Dot s={r.sentiment} size={40} />
+          <span className={r === s.for ? 'word good' : 'word weak'}>{r === s.for ? 'Likes it' : 'Doesn’t'}</span>
           <p className="says">{r.originalText}</p>
           <figcaption>{r.publication} on {TOPICS[s.topic].inline}. <SourceLink review={r} /></figcaption>
         </figure>
@@ -389,7 +376,7 @@ export const Saved: React.FC<{ userName: string; isGuest: boolean; onProfile: ()
 
 /* ============================== HOW IT WORKS ============================== */
 /** Five invented ratings for the fake-review demo. They belong to no product. */
-const FOOL = ([[4, 'positive'], [2, 'negative'], [4, 'positive'], [3, 'mixed'], [4, 'positive']] as const).map(([rating, sentiment], i) => ({ id: `fool-${i}`, rating, sentiment }));
+const FOOL = [4, 2, 4, 3, 4].map((rating, i) => ({ id: `fool-${i}`, rating }));
 
 export const HowItWorks: React.FC = () => {
   usePageTitle('How VOX counts');
@@ -403,21 +390,21 @@ export const HowItWorks: React.FC = () => {
       <section className="sect first">
         <h1 className="h1 huge">How VOX counts</h1>
         <ol className="steps">
-          <li><h2>Read every review.</h2><p>Each one becomes a dot: positive, mixed or negative.</p></li>
-          <li><h2>Sort by topic.</h2><p>A review counts for battery only if it talks about battery. A review can be green for battery and hollow for the camera.</p></li>
+          <li><h2>Read every review.</h2><p>Each one is marked positive, mixed or negative.</p></li>
+          <li><h2>Sort by topic.</h2><p>A review counts for battery only if it talks about battery. The same review can praise the battery and complain about the camera.</p></li>
           <li><h2>Distrust small numbers.</h2><p>One perfect review scores {Math.round((2 / 3) * 100)} out of 100. Five score {Math.round((6 / 7) * 100)}. A mixed review counts half.</p></li>
-          <li><h2>Show the evidence.</h2><p>Every score is made of dots, and every dot opens the review behind it.</p></li>
+          <li><h2>Say it in a word.</h2><p>Loved means at least two reviewers, all happy. Then come Good, Mixed and Weak. Each word shows a review that explains it.</p></li>
         </ol>
       </section>
 
-      <DotField />
+      <Tally />
 
       <section className="band">
         <h2 className="h2">Try to fool it</h2>
         <p>Here are five ratings for a made-up product. Add fake five-star reviews to them. They all arrive on the same day with the same wording, as paid reviews often do.</p>
-        <div className="fool-dots" aria-hidden="true">
-          {real.map(r => <span key={r.id} className={`dot ${r.sentiment}`} />)}
-          {Array.from({ length: fakes }, (_, i) => <span key={i} className="dot fake" />)}
+        <div className="fool-marks" aria-hidden="true">
+          {real.map(r => <span key={r.id}>{r.rating}</span>)}
+          {Array.from({ length: fakes }, (_, i) => <span key={i} className="fake">5</span>)}
         </div>
         <div className="fool">
           <div><span className="muted">Ordinary average</span><strong>{avg(sum + fakes * 5, real.length + fakes)}</strong></div>

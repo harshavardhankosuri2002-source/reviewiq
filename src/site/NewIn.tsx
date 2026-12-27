@@ -5,7 +5,7 @@ import { NEW_IN } from '../data/spotlight';
 import { tintOf } from '../data/tints';
 import { formatINR } from '../utils/currency';
 import { countLabel, getProduct, reviewsAbout, reviewsOf } from './evidence';
-import { Dot, Link } from './ui';
+import { Link } from './ui';
 
 const SPEED = 34; // pixels a second
 
@@ -19,11 +19,11 @@ const Card: React.FC<{ item: (typeof NEW_IN)[number]; copy?: boolean }> = ({ ite
       <div className="fresh-text">
         <div>
           <p className="fresh-say">{a.originalText}</p>
-          <span className="fresh-by"><Dot s={a.sentiment} size={14} /><a href={a.url} target="_blank" rel="noopener noreferrer" tabIndex={tab}>{a.publication}</a></span>
+          <span className="fresh-by"><a href={a.url} target="_blank" rel="noopener noreferrer" tabIndex={tab}>{a.publication}</a></span>
         </div>
         <div className="fresh-but">
           <p>{b.originalText}</p>
-          <span className="fresh-by"><Dot s={b.sentiment} size={14} /><a href={b.url} target="_blank" rel="noopener noreferrer" tabIndex={tab}>{b.publication}</a></span>
+          <span className="fresh-by"><a href={b.url} target="_blank" rel="noopener noreferrer" tabIndex={tab}>{b.publication}</a></span>
         </div>
         <div className="fresh-foot">
           <div><h3><Link to={`/product/${id}`} tabIndex={tab}>{p.name.replace(/^(Apple (?!Watch)|Samsung )/, '')}</Link></h3><span>{formatINR(p.priceMSRP)}</span></div>

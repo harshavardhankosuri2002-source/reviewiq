@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { DRIFT, DRIFT_TINT, SPOTLIGHT } from '../data/spotlight';
 import { countLabel, getProduct, reviewsAbout, reviewsOf } from './evidence';
-import { Dot, Link } from './ui';
+import { Link } from './ui';
 
 const HOLD = 5000;
 const KEY = 'vox-motion';
@@ -21,7 +21,7 @@ export const Drift: React.FC = () => {
             return (
               <div className="drift-card" key={j}>
                 <span style={{ background: DRIFT_TINT[id] }}><img src={`/images/stage/${id}.webp`} alt="" /></span>
-                <div><p>{r.originalText}</p><small><Dot s={r.sentiment} size={12} />{pub}</small></div>
+                <div><p>{r.originalText}</p><small>{pub}</small></div>
               </div>
             );
           })}
@@ -81,7 +81,7 @@ export const Spotlight: React.FC = () => {
             return (
               <div key={pub} className={`say say${i + 1}`}>
                 <p>{r.originalText}</p>
-                <span><Dot s={r.sentiment} size={14} /><a href={r.url} target="_blank" rel="noopener noreferrer" aria-label={`Read the ${pub} review`}>{pub}</a></span>
+                <span><a href={r.url} target="_blank" rel="noopener noreferrer" aria-label={`Read the ${pub} review`}>{pub}</a></span>
               </div>
             );
           })}

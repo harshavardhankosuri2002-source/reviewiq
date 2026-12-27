@@ -45,7 +45,7 @@ byProduct.forEach(list => list.sort((a, b) => ORDER[a.sentiment] - ORDER[b.senti
 const productById = new Map(SAMPLE_PRODUCTS.map(p => [p.id, p]));
 export const getProduct = (id?: string): Product | undefined => (id ? productById.get(id) : undefined);
 
-/** Positive first, then mixed, then negative, so rows of dots compare at a glance. */
+/** Positive first, then mixed, then negative, so the good news comes first. */
 export const reviewsOf = (productId: string): Review[] => byProduct.get(productId) || [];
 
 const topicCache = new Map<string, Topic[]>();

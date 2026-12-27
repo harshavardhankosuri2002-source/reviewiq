@@ -6,11 +6,9 @@ import { tintOf } from '../data/tints';
 import { Product } from '../types';
 import { priceOf } from '../utils/search';
 import { joinList } from './ask';
-import { CATEGORIES, CATEGORY_TOPICS, TOPICS, Topic, Verdict, categoryLabel, countLabel, getProduct, priceNote, reviewsAbout, reviewsOf, score, verdict } from './evidence';
+import { CATEGORIES, CATEGORY_TOPICS, TOPICS, Topic, categoryLabel, countLabel, getProduct, priceNote, reviewsAbout, reviewsOf, score, verdict } from './evidence';
 import { ROWS, specValue, useSheets } from './Sheet';
-import { Link, usePageTitle, useSite } from './ui';
-
-export const Word: React.FC<{ v: Verdict }> = ({ v }) => <span className={`word ${v.word.toLowerCase()}`}>{v.word}</span>;
+import { Link, Word, usePageTitle, useSite } from './ui';
 
 const MOST = 4;
 const ONE: Record<string, string> = { Smartphones: 'phone', Laptops: 'laptop', Tablets: 'tablet', Wearables: 'watch', Headphones: 'pair' };

@@ -584,7 +584,7 @@ export const Credits: React.FC = () => {
   return (
     <section className="sect first">
       <h1 className="h1">Photo credits</h1>
-      <p className="lede">These photos come from Wikimedia Commons under open licences. VOX crops them to fit.</p>
+      <p className="lede">These photos come from Wikimedia Commons under open licences. VOX edits them to show only the product.</p>
       <dl className="specs credits">
         {SAMPLE_PRODUCTS.map(p => ({ p, c: photoCredit(p.id) })).filter(x => x.c).map(({ p, c }) => (
           <div key={p.id}>

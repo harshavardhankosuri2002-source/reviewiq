@@ -12,9 +12,11 @@ import { hasProductPhoto } from '../components/ProductImage';
 import { Browse } from './Browse';
 import { NewIn } from './NewIn';
 import { Voices } from './Voices';
+import { Watch } from './Watch';
 import { Opening, Prices, SpecTiles } from './Buying';
 import { Beside, FullSpecs, specValue, useSheets } from './Sheet';
 import { tintOf } from '../data/tints';
+import { VIDEOS } from '../data/videos';
 import { TileImage } from '../components/ProductImage';
 import { Drift, MotionButton, Spotlight } from './Spotlight';
 import { Stage } from './Stage';
@@ -300,6 +302,8 @@ export const ProductPage: React.FC<{ product: Product }> = ({ product: p }) => {
         </section>
       )}
 
+      <Watch product={p} />
+
       {topics.length > 0 && (
         <section className="sect">
           <h2 className="h2">Topic by topic</h2>
@@ -552,6 +556,7 @@ export const HowItWorks: React.FC = () => {
           <p><strong>Every review is real.</strong> {PUBLISHED} reviews from {PUBLICATIONS} publications. VOX sums up each point in its own words and links to the original. Whether a point is good, mixed or bad was judged by hand, so open the link before you rely on one. {SAMPLE_PRODUCTS.filter(p => !isPublished(p.id)).length} products have no real review yet, and VOX says so instead of guessing.</p>
           <p><strong>Nobody pays VOX.</strong> There are no ads, no paid placements, no commission on the shop links and nothing to unlock. If that ever changes, this page will say so first.</p>
           <p><strong>Prices are not live.</strong> VOX looks them up by hand at the maker’s own Indian store and on Flipkart, and notes Amazon prices from its listings and news reports. Each one carries the date it was seen, and “From” means the lowest of them. Products without a dated price show a launch price, or a rough guide typed in by hand. Phones Flipkart no longer sells are marked and listed last.</p>
+          <p><strong>Videos are only suggestions.</strong> {Object.keys(VIDEOS).length} products link to three YouTube videos each. VOX chose them from their titles, descriptions and YouTube’s own labels on 27 December 2026. They are not counted as reviews. A label shows where a video’s page mentions a paid promotion, a brand’s discount code or a free product, but its maker may not have said so.</p>
           <p><strong>The assistant can be wrong.</strong> Fixed rules do the counting and the ranking. In Ask VOX, Google’s Gemini holds the conversation. It can only look products up in these reviews, but it can still word something badly, so check the reviews under its reply.</p>
         </div>
         <h2 className="h2">Corrections</h2>

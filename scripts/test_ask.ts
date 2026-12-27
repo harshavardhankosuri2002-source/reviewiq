@@ -1,3 +1,4 @@
+import { VIDEOS } from '../src/data/videos';
 import { DRIFT, NEW_IN, SPOTLIGHT } from '../src/data/spotlight';
 import { IN_STOCK, NOT_LISTED, SOLD_OUT } from '../src/data/prices';
 import { NEWER } from '../src/data/newer';
@@ -84,6 +85,13 @@ const tests: Record<string, () => void> = {
     all.forEach(([id, pub, t]) => assert(reviewsAbout(id, t).find(r => r.publication === pub)?.url, `${id} ${pub} ${t}`));
     NEW_IN.forEach(([id, a, b]) => assert(reviewsAbout(id, a[1]).find(r => r.publication === a[0])!.sentiment === 'positive' && reviewsAbout(id, b[1]).find(r => r.publication === b[0])!.sentiment !== 'positive', id));
     SPOTLIGHT.forEach(x => assert(x.points.some(([pub, t]) => reviewsAbout(x.id, t).find(r => r.publication === pub)!.sentiment === 'negative'), x.id));
+  },
+  'videos belong to real products and are never repeated': () => {
+    const ids = Object.values(VIDEOS).flat().map(v => v.id);
+    assert.equal(new Set(ids).size, ids.length);
+    ids.forEach(id => assert(/^[\w-]{11}$/.test(id), id));
+    Object.keys(VIDEOS).forEach(id => assert(SAMPLE_PRODUCTS.some(p => p.id === id), id));
+    assert(SAMPLE_REVIEWS.every(r => !/youtu/.test(r.url || '')));
   },
   'every review is real': () => assert(SAMPLE_REVIEWS.every(r => r.publication && r.url)),
   'answers about products with real reviews never use unsourced lines': () => {

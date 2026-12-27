@@ -42,6 +42,7 @@ const Straight: React.FC<{ id: string; src: string; label?: string; onFail: () =
   const t = FLATS[id];
   const box = useRef<HTMLSpanElement>(null);
   const [w, setW] = useState(0);
+  const [ready, setReady] = useState(false);
   useLayoutEffect(() => {
     const el = box.current!;
     const fit = () => {
@@ -57,8 +58,8 @@ const Straight: React.FC<{ id: string; src: string; label?: string; onFail: () =
   return (
     <span ref={box} className="tile-cut flat">
       {w > 0 && (
-        <span className={t.rim ? 'flat-face rim' : 'flat-face'} style={{ width: w, height: w * t.ratio, borderRadius: w * t.round, '--rim': `${Math.max(1, w * 0.012)}px` } as React.CSSProperties}>
-          <img src={src} alt={label || ''} decoding="async" style={{ height: t.h, transform: straighten(t.corners, w, w * t.ratio) }} onError={onFail} />
+        <span className={t.rim ? 'flat-face rim' : 'flat-face'} style={{ width: w, height: w * t.ratio, borderRadius: w * t.round, opacity: ready ? 1 : 0, transition: 'opacity .25s', '--rim': `${Math.max(1, w * 0.012)}px` } as React.CSSProperties}>
+          <img src={src} alt={label || ''} decoding="async" style={{ height: t.h, transform: straighten(t.corners, w, w * t.ratio) }} ref={el => { if (el?.complete && el.naturalWidth) setReady(true); }} onLoad={() => setReady(true)} onError={onFail} />
         </span>
       )}
     </span>

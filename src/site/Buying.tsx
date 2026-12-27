@@ -96,15 +96,17 @@ export const SpecTiles: React.FC<{ product: Product }> = ({ product: p }) => {
   const tiles = specTiles(p.specsSummary).sort((a, b) => rank(a.key) - rank(b.key));
   if (first && first !== 'One version')
     tiles.push(/^\d+(?:GB|TB|mm)$/.test(first) ? { key: 'versions', label: 'Versions', big: first, rest: more.length ? `Also ${more.join(', ')}` : '', number: true } : { key: 'versions', label: 'Versions', big: '', rest: p.variants.join(', '), number: false });
-  tiles.push({ key: 'released', label: 'Released', big: String(p.releaseYear), rest: '', number: true });
   return (
-    <dl className="spec-tiles">
+    <>
+    <dl className={tiles.length % 4 === 1 ? 'spec-tiles three' : 'spec-tiles'}>
       {tiles.map(t => (
-        <div key={t.key} className={t.rest.length > 60 ? 'wide' : undefined} style={t.key === 'battery' || t.key === 'display' ? { background: tintOf(p.id) } : undefined}>
+        <div key={t.key} style={t.key === 'battery' || t.key === 'display' ? { background: tintOf(p.id) } : undefined}>
           <dt>{t.label}</dt>
           <dd>{t.big && <strong className={t.number ? 'num' : undefined}>{t.big}</strong>}{t.rest && <span className={t.big ? undefined : 'alone'}>{t.rest}</span>}</dd>
         </div>
       ))}
     </dl>
+    <p className="muted pad">Released in {p.releaseYear}.</p>
+    </>
   );
 };

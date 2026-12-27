@@ -28,7 +28,7 @@ const Traced: React.FC<{ id: string; src: string; label?: string; onFail: () => 
   const o = OUTLINES[id];
   const clip = useId();
   return (
-    <svg className="tile-cut" viewBox={o.box} style={o.blend ? { mixBlendMode: 'multiply' } : undefined} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+    <svg className="tile-cut" viewBox={o.box} style={o.blend ? { mixBlendMode: 'multiply', filter: 'brightness(1.13)' } : undefined} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       {o.path && <clipPath id={clip}><path d={o.path} /></clipPath>}
       <image href={src} width="500" height={o.h} clipPath={o.path ? `url(#${CSS.escape(clip)})` : undefined} onError={onFail} />
     </svg>
@@ -41,7 +41,7 @@ export const TileImage: React.FC<{ product: Product; large?: boolean; label?: st
   const cut = cutout(p.id);
   const photo = photoCredit(p.id)?.src;
   if (failed === p.id || !(cut || photo)) return <span className="tile-cut"><Illustration product={p} /></span>;
-  if (cut) return <img src={cut} alt={label || ''} loading="lazy" decoding="async" className="tile-cut" onError={() => setFailed(p.id)} />;
+  if (cut) return <img src={cut} alt={label || ''} loading="lazy" decoding="async" className="tile-cut" style={p.id === 'garmin-instinct-2x-solar' ? { mixBlendMode: 'multiply' } : undefined} onError={() => setFailed(p.id)} />;
   const src = large ? photo!.replace(/\/\d+px-/, '/960px-') : photo!;
   if (OUTLINES[p.id]) return <Traced id={p.id} src={src} label={label} onFail={() => setFailed(p.id)} />;
   return <img src={src} alt={label || ''} loading="lazy" decoding="async" className="tile-full" onError={() => setFailed(p.id)} />;

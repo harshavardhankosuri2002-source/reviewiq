@@ -10,6 +10,7 @@ import {
 import { joinList } from './ask';
 import { hasProductPhoto } from '../components/ProductImage';
 import { CHECKED } from '../data/prices';
+import { Duel } from './Duel';
 import { Stage } from './Stage';
 import { Opinion, ReportMistake } from './Opinion';
 import { photoCredit } from '../data/photos';
@@ -60,11 +61,7 @@ export const Home: React.FC = () => {
         ))}
       </nav>
 
-      <section className="band">
-        <h2 className="h2">Same earbuds, opposite verdicts.</h2>
-        <Split id="airpods-pro-3" />
-        <p>A star rating hides this. VOX shows you. <Link to="/how-it-works">See how</Link></p>
-      </section>
+      <Duel />
 
       <section className="sect">
         <h2 className="h2">New in</h2>
